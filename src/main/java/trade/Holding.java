@@ -46,6 +46,17 @@ public class Holding {
         this.quantity = newQuantity;
     }
 
+    /**
+     * 현재가 기준 평가 손익: (현재가 - 평균 매입가) × 수량.
+     * 평균 매입가가 수수료를 제외하고 원 미만을 버린 값이므로 수수료는 반영되지 않는다.
+     */
+    public long profit(long currentPrice) {
+        if (currentPrice <= 0) {
+            throw new IllegalArgumentException("현재가는 0보다 커야 합니다: " + currentPrice);
+        }
+        return Math.multiplyExact(currentPrice - averagePrice, quantity);
+    }
+
     /** 매도: 수량만 줄고 평균 매입가는 그대로. */
     void removeShares(long removeQuantity) {
         if (removeQuantity <= 0) {

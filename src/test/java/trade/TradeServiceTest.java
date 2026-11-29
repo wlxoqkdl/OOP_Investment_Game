@@ -2,8 +2,11 @@ package trade;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigInteger;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -163,5 +166,111 @@ class TradeServiceTest {
         assertEquals(q, portfolio.quantityOf("AAA"));
         assertThrows(InsufficientFundsException.class,
                 () -> service.execute(account, portfolio, new Order(OrderType.BUY, "AAA", 1)));
+    }
+
+    @Test
+    void 일원짜리_1주를_매도하면_현금은_그대로고_보유량만_준다() {
+        Account account = new Account(10_000);
+        Portfolio portfolio = new Portfolio();
+        portfolio.add("PENNY", 3, 1);
+        prices.put("PENNY", 1L);
+
+        // 금액 1원 - 수수료 1원(올림) = 0원
+        Transaction sell = service.execute(account, portfolio, new Order(OrderType.SELL, "PENNY", 1));
+
+        assertEquals(10_000, account.getCash());
+        assertEquals(2, portfolio.quantityOf("PENNY"));
+        assertEquals(1, sell.fee());
+        assertEquals(0, sell.cashChange());
+    }
+
+    @Test
+    void 총자산은_현금과_평가액의_합이다() {
+        Account account = new Account(1_000_000);
+        Portfolio portfolio = new Portfolio();
+        portfolio.add("AAA", 10, 10_000);
+        portfolio.add("BBB", 2, 30_000);
+        prices.put("AAA", 12_000L);
+        prices.put("BBB", 25_000L);
+
+        assertEquals(1_000_000 + 120_000 + 50_000, service.totalAssets(account, portfolio));
+    }
+
+    @Test
+    void 보유_종목이_없으면_총자산은_현금이다() {
+        assertEquals(5_000, service.totalAssets(new Account(5_000), new Portfolio()));
+    }
+
+    @Test
+    void 거래_내역을_넘기면_성공한_거래가_순서대로_기록된다() {
+        Account account = new Account(1_000_000);
+        Portfolio portfolio = new Portfolio();
+        TransactionHistory history = new TransactionHistory();
+        prices.put("AAA", 10_000L);
+
+        Transaction buy = service.execute(account, portfolio, history, new Order(OrderType.BUY, "AAA", 5));
+        Transaction sell = service.execute(account, portfolio, history, new Order(OrderType.SELL, "AAA", 2));
+
+        assertEquals(List.of(buy, sell), history.getTransactions());
+    }
+
+    @Test
+    void 실패한_거래는_기록되지_않는다() {
+        Account account = new Account(10_000);
+        Portfolio portfolio = new Portfolio();
+        TransactionHistory history = new TransactionHistory();
+        prices.put("AAA", 20_000L);
+
+        assertThrows(InsufficientFundsException.class,
+                () -> service.execute(account, portfolio, history, new Order(OrderType.BUY, "AAA", 1)));
+        assertThrows(InsufficientSharesException.class,
+                () -> service.execute(account, portfolio, history, new Order(OrderType.SELL, "AAA", 1)));
+
+        assertEquals(0, history.size());
+        assertTrue(history.getTransactions().isEmpty());
+    }
+
+    @Test
+    void 비율_100퍼센트는_전체_현금_최대_수량과_같다() {
+        long[] cashCases = {1, 10_000, 10_010, 99_999, GameConfig.INITIAL_CASH};
+        long[] priceCases = {1, 999, 5_000, 123_457};
+        for (long cash : cashCases) {
+            for (long price : priceCases) {
+                assertEquals(service.maxBuyQuantity(cash, price),
+                        service.maxBuyQuantityByPercent(cash, price, 100),
+                        "cash=" + cash + ", price=" + price);
+            }
+        }
+    }
+
+    @Test
+    void 비율_매수는_현금의_퍼센트만큼을_예산으로_쓴다() {
+        // 10,000,000의 50% = 5,000,000 → 5,000원짜리 999주 (4,995,000 + 수수료 4,995)
+        assertEquals(999, service.maxBuyQuantityByPercent(10_000_000, 5_000, 50));
+        // 20,020의 50% = 10,010 → 2주 (10,000 + 수수료 10)가 딱 맞는다
+        assertEquals(2, service.maxBuyQuantityByPercent(20_020, 5_000, 50));
+        // 20,019의 50% = 10,009 (원 미만 버림) → 1주
+        assertEquals(1, service.maxBuyQuantityByPercent(20_019, 5_000, 50));
+        // 10,000의 1% = 100원으로는 5,000원짜리를 못 산다
+        assertEquals(0, service.maxBuyQuantityByPercent(10_000, 5_000, 1));
+        assertEquals(0, service.maxBuyQuantityByPercent(0, 5_000, 50));
+    }
+
+    @Test
+    void 비율_매수의_예산은_큰_현금에서도_오버플로_없이_버림으로_계산한다() {
+        long cash = Long.MAX_VALUE / 2;
+        long budget = BigInteger.valueOf(cash).multiply(BigInteger.valueOf(37))
+                .divide(BigInteger.valueOf(100)).longValueExact();
+        // 예산이 정확히 1주 값이면 수수료 때문에 0주, 1원만 싸도 수수료가 모자라 0주
+        assertEquals(0, service.maxBuyQuantityByPercent(cash, budget, 37));
+        // 예산의 절반 가격이면 수수료를 내고도 1주
+        assertEquals(1, service.maxBuyQuantityByPercent(cash, budget / 2, 37));
+    }
+
+    @Test
+    void 비율이_1부터_100이_아니면_예외() {
+        assertThrows(IllegalArgumentException.class, () -> service.maxBuyQuantityByPercent(10_000, 1_000, 0));
+        assertThrows(IllegalArgumentException.class, () -> service.maxBuyQuantityByPercent(10_000, 1_000, 101));
+        assertThrows(IllegalArgumentException.class, () -> service.maxBuyQuantityByPercent(10_000, 1_000, -5));
     }
 }

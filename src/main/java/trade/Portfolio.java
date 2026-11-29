@@ -3,6 +3,7 @@ package trade;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -27,6 +28,20 @@ public class Portfolio {
     public long quantityOf(String code) {
         Holding holding = holdings.get(code);
         return holding == null ? 0 : holding.getQuantity();
+    }
+
+    /** 보유 종목 전체의 현재 평가액 (현재가 × 수량의 합). 보유 종목이 없으면 0. */
+    public long marketValue(PriceSource prices) {
+        Objects.requireNonNull(prices, "prices");
+        long total = 0;
+        for (Holding holding : holdings.values()) {
+            long price = prices.priceOf(holding.getCode());
+            if (price <= 0) {
+                throw new InvalidOrderException(holding.getCode() + " 가격이 올바르지 않습니다: " + price);
+            }
+            total = Math.addExact(total, Math.multiplyExact(price, holding.getQuantity()));
+        }
+        return total;
     }
 
     void add(String code, long quantity, long price) {

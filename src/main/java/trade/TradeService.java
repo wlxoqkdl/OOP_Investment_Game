@@ -14,6 +14,14 @@ public class TradeService {
         this.priceSource = Objects.requireNonNull(priceSource, "priceSource");
     }
 
+    /** 거래를 실행하고, 성공했을 때만 history에 기록한다. 실패하면 기록하지 않는다. */
+    public Transaction execute(Account account, Portfolio portfolio, TransactionHistory history, Order order) {
+        Objects.requireNonNull(history, "history");
+        Transaction transaction = execute(account, portfolio, order);
+        history.add(transaction);
+        return transaction;
+    }
+
     public Transaction execute(Account account, Portfolio portfolio, Order order) {
         Objects.requireNonNull(account, "account");
         Objects.requireNonNull(portfolio, "portfolio");
@@ -79,6 +87,23 @@ public class TradeService {
             quantity--;
         }
         return quantity;
+    }
+
+    /** 현금의 percent%(원 미만 버림)로, 수수료까지 포함해 살 수 있는 최대 수량. percent는 1~100. */
+    public long maxBuyQuantityByPercent(long cash, long price, int percent) {
+        if (percent < 1 || percent > 100) {
+            throw new IllegalArgumentException("비율은 1~100이어야 합니다: " + percent);
+        }
+        // cash * percent / 100과 같은 값을 곱셈 오버플로 없이 구한다.
+        long budget = cash / 100 * percent + cash % 100 * percent / 100;
+        return maxBuyQuantity(budget, price);
+    }
+
+    /** 총자산: 현금 + 보유 종목의 현재 평가액. */
+    public long totalAssets(Account account, Portfolio portfolio) {
+        Objects.requireNonNull(account, "account");
+        Objects.requireNonNull(portfolio, "portfolio");
+        return Math.addExact(account.getCash(), portfolio.marketValue(priceSource));
     }
 
     private static long totalCost(long amount) {

@@ -56,6 +56,29 @@ class PortfolioTest {
     }
 
     @Test
+    void 평가액은_종목별_현재가_곱하기_수량의_합이다() {
+        Portfolio portfolio = new Portfolio();
+        portfolio.add("AAA", 10, 1_000);
+        portfolio.add("BBB", 3, 50_000);
+        Map<String, Long> prices = Map.of("AAA", 1_200L, "BBB", 40_000L);
+
+        assertEquals(10 * 1_200 + 3 * 40_000, portfolio.marketValue(prices::get));
+    }
+
+    @Test
+    void 보유_종목이_없으면_평가액은_0이다() {
+        assertEquals(0, new Portfolio().marketValue(code -> 1_000L));
+    }
+
+    @Test
+    void 평가할_때_가격이_0_이하면_예외() {
+        Portfolio portfolio = new Portfolio();
+        portfolio.add("AAA", 1, 1_000);
+
+        assertThrows(InvalidOrderException.class, () -> portfolio.marketValue(code -> 0L));
+    }
+
+    @Test
     void 전량_매도하면_목록에서_빠진다() {
         Portfolio portfolio = new Portfolio();
         portfolio.add("AAA", 5, 1_000);
