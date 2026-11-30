@@ -1,6 +1,6 @@
 # 협업 규칙
 
-협업 저장소는 [wlxoqkdl/OOP_Investment_Game](https://github.com/wlxoqkdl/OOP_Investment_Game)이다. 최현영의 GitHub 계정은 [laflora8482-art](https://github.com/laflora8482-art)다. 초대 수락 및 권한은 확인 대기다.
+협업 저장소는 [wlxoqkdl/OOP_Investment_Game](https://github.com/wlxoqkdl/OOP_Investment_Game)이다. 최현영의 GitHub 계정은 [laflora8482-art](https://github.com/laflora8482-art)다. 프로젝트 총괄과 최종 검토·병합 책임자는 이진태다.
 
 ## 담당
 
@@ -17,7 +17,11 @@
 2. 작업 범위와 영향받는 클래스를 확인한다. 공개 메서드를 바꾸면 양쪽 호출부를 검토하고 관련 테스트를 실행한다.
 3. 작업 브랜치에서 `mvn clean test`로 정상·예외 경로를 확인한다. 문서 PR은 링크와 내용을 확인하고, 골격 PR은 해당 단계에서 실행할 수 있는 빌드·스모크 테스트를 실행한다.
 4. `main`을 대상으로 PR을 열고 변경 요약, 공개 계약 변경 여부, 검증 근거와 AI 사용 내역을 남긴다.
-5. 작성자 외 팀원 한 명이 리뷰한다. 이진태가 통합 결과를 확인해 병합한다. 실패한 테스트는 병합 전에 해결한다.
+5. 이진태가 최종 검토와 통합 결과를 확인해 병합한다. 사용자 지시에 따라 작성자 외 팀원 리뷰를 필수 병합 조건으로 두지 않는다. AI의 검증 결과를 팀원 승인으로 기록하지 않으며, 실패한 테스트는 병합 전에 해결한다.
+
+## 공통 메소드 규약
+
+현재 구현과 소유자 지시에 따른 공개 계약은 [공통 계약 v2](docs/SHARED_CONTRACTS.md)를 따른다. 현영님의 AccountState·execute(Account, Order)·Order 생성자 검증을 유지하면서 Notion의 원가·수수료·턴 시세 규칙을 적용한다.
 
 ## AI 생성 코드
 
