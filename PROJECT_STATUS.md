@@ -8,10 +8,10 @@
 | --- | --- | --- |
 | Java 21·Maven·Main·Game 골격 | 빌드·실행 검증 완료 | PR #1로 main 반영, fb6edd7 |
 | 현영님 계좌·거래 기반 | PR #3의 5f4b58e 코드를 재사용 | PR #3은 미병합 |
-| 원가·최대 매수량·매도 경계 오류 수정 | 현재 브랜치 구현, 기존 실패 회귀 4개 모두 통과 | 아직 미반영 |
-| GameConfig | 1,000만 원·5일·7턴·10bp·고정 시드, 10일 설정 지원 | 현재 브랜치만 |
-| 공통 시장 DTO·가격 문맥 | 방어적 복사·고정 가격 PriceSource·등록 종목 구분 | 현재 브랜치만 |
-| 전략 공통 타입 | TradingStrategy·TradeDecision·Action, AccountState 재사용 | 현재 브랜치만 |
+| 원가·최대 매수량·매도 경계 오류 수정 | 현재 브랜치 구현, 기존 실패 회귀 4개 모두 통과 | 통합 후보 PR #3, main 미반영 |
+| GameConfig | 1,000만 원·5일·7턴·10bp·고정 시드, 10일 설정 지원 | 통합 후보 PR #3 |
+| 공통 시장 DTO·가격 문맥 | 방어적 복사·고정 가격 PriceSource·등록 종목 구분 | 통합 후보 PR #3 |
+| 전략 공통 타입 | TradingStrategy·TradeDecision·Action, AccountState 재사용 | 통합 후보 PR #3 |
 | 전체 테스트 | 62개 통과, 실패·오류·생략 0 | 로컬 검증 |
 | 시장·종목·가격 모델 | 미구현 | — |
 | 전략 4종·Player·콘솔 매매·게임 루프 | 미구현 | — |
@@ -41,7 +41,7 @@ java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar
 
 ## 다음 작업
 
-1. 이 변경과 원격 PR #3을 하나의 통합 후보로 정리해 중복 병합을 피한다. 현재 작업만으로 원격 PR #3 수정·병합이 완료된 것은 아니다.
+1. 통합 후보는 기존 PR #3 하나로 유지한다. 원본 5f4b58e를 조상으로 보존하고 Phase 0 수정본을 fast-forward로 반영한다. 별도 PR로 같은 거래 모듈을 중복 병합하지 않는다. main 병합은 별도 단계다.
 2. Phase 1: Market·TradableAsset·CommonStock·가격 모델·초기 6종목을 구현한다.
 3. 이후 전략 4종, Player·게임·콘솔 연결과 35턴 완주를 진행한다.
 4. 기본 게임 검증 후 일반 주식 10종+ETF 2종, 70턴을 검증한다.
