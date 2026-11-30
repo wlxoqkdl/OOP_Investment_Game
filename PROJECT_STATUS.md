@@ -2,6 +2,33 @@
 
 기준일: 2026-12-01. 현재 작업 브랜치: `feature/shared-contracts`.
 
+## 통합 정리 완료
+
+- 최종 통합 후보: [PR #3 — 계좌·거래 수정 및 Phase 0 공통 계약 통합](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/3).
+- 기존 feature/account-trading을 fast-forward로 갱신했다. 현영님 원본 커밋 `5f4b58e`는 통합 이력의 조상으로 보존했으며 force push하지 않았다.
+- Phase 0·거래 수정 커밋 `112f95f`, 원본 이력 연결 커밋 `82ffa2b`, 통합 문서 정리 `10efd3c`를 반영했다.
+- PR #3의 base를 feature/project-bootstrap에서 main으로 변경하고 변경 내용·검증 결과·후속 범위를 갱신했다. GitHub에서 OPEN / MERGEABLE / CLEAN을 확인했다. main에는 아직 병합하지 않았다.
+- 이전 Gradle [PR #2](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/2)는 PR #3으로 대체되어 CLOSED 처리했다. 중복 거래 모듈을 별도로 병합하지 않는다.
+- 골격 [PR #1](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/1)은 MERGED이며 main의 PROJECT_STATUS.md는 골격 시점 문서다. 이 최신 진행 현황은 PR #3에 포함되며 main 반영은 해당 PR 병합 후 완료된다.
+
+## 이번 변경·수정 내역
+
+| 구분 | 반영 내용 | 검증·주의점 |
+| --- | --- | --- |
+| API 호환 | AccountState·OrderType·FILLED·execute(Account, Order)·Order 생성자 검증 유지 | 신규 AccountSnapshot 중복 도입 없음 |
+| 총 원가 | 평균가만 저장하던 구조에서 정확한 totalCost 보존으로 변경 | 반복 매수 손익과 부분 매도 원가 나머지 회귀 통과 |
+| 보유 조회 | HoldingState.totalCost 추가, 기존 6인자 생성자 유지 | 평균가는 표시용 파생 값, 손익은 평가액-총 원가 |
+| 수수료 | FeePolicy 생성자 설정 주입, 기존 기본 10bp 호출 호환 | 20bp·올림·매매 현금 반영 검증 |
+| 최대 매수량 | 한 주씩 감소 대신 이진 탐색·안전한 예산 비교 | long 최대 예산과 q/q+1 경계 검증 |
+| 매도 오류 | SELL에 불필요했던 amount+fee 계산 제거 | 순입금은 유효하지만 매수 비용이 넘치는 사례 통과 |
+| 종목 오류 | UNKNOWN_SYMBOL 추가, 등록된 잘못된 가격과 구분 | 스냅샷 등록 목록으로 판정. 레거시 가격 람다는 0을 미등록으로 취급 |
+| 공통 설정 | GameConfig, 기본 35턴·10일 설정·시드·수수료 | 설정값 검증 완료, 실제 턴 엔진은 미구현 |
+| 시장 DTO | QuoteSnapshot·MarketSnapshot·PriceContext·분류 타입 추가 | 복사·수정 불가·코드순·최초 이전 가격 없음 검증 |
+| 시세 연결 | MarketSnapshot.asPriceSource() 추가 | 다음 시장 스냅샷 생성 후에도 같은 턴 참가자 체결가 유지 |
+| 전략 계약 | TradingStrategy·TradeDecision·Action 추가 | AccountState 입력, HOLD는 주문 미생성 |
+| 상태 보존 | 기존 계좌 변경 구조 유지, 실패 사전 검사 | 거절·현금 오버플로 후 계좌 보존 및 스냅샷 독립성 회귀 통과 |
+| 협업·문서 | 총괄 최종 검토 규정 및 공통 계약 v2, README·진행 현황 갱신 | 과거 검토 보고서와 현재 수정본의 상태를 구분 |
+
 ## 현재 상태
 
 | 항목 | 구현·검증 상태 | 원격 반영 |
@@ -41,7 +68,7 @@ java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar
 
 ## 다음 작업
 
-1. 통합 후보는 기존 PR #3 하나로 유지한다. 원본 5f4b58e를 조상으로 보존하고 Phase 0 수정본을 fast-forward로 반영한다. 별도 PR로 같은 거래 모듈을 중복 병합하지 않는다. main 병합은 별도 단계다.
+1. PR #3은 통합 정리와 62개 회귀 검증을 완료한 병합 후보이며 최종 검토 후 main에 병합한다. 별도 PR로 같은 거래 모듈을 중복 병합하지 않는다.
 2. Phase 1: Market·TradableAsset·CommonStock·가격 모델·초기 6종목을 구현한다.
 3. 이후 전략 4종, Player·게임·콘솔 연결과 35턴 완주를 진행한다.
 4. 기본 게임 검증 후 일반 주식 10종+ETF 2종, 70턴을 검증한다.
