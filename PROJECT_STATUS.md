@@ -1,37 +1,75 @@
 # 프로젝트 진행 현황
 
-기준일 2026-11-14 · TASK 03-2 문서 반영 및 재조회 완료
+기준일: 2026-12-01. 현재 작업 브랜치: `feature/shared-contracts`.
 
-## 설계 기준
+## 통합 정리 완료
 
-Java 21·Maven·JUnit 5, 사용자 1명과 봇 4명, 기본 35턴, 매수·매도 수수료 10bp, 참가자당 유효 행동 1회가 기준이다. 거래 검증은 TradeService, 원자적 상태 확정은 Account가 담당한다. Player와 TradingStrategy는 같은 읽기 전용 시장·계좌 스냅샷을 사용한다.
+- 최종 통합 후보: [PR #3 — 계좌·거래 수정 및 Phase 0 공통 계약 통합](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/3).
+- 기존 feature/account-trading을 fast-forward로 갱신했다. 현영님 원본 커밋 `5f4b58e`는 통합 이력의 조상으로 보존했으며 force push하지 않았다.
+- Phase 0·거래 수정 커밋 `112f95f`, 원본 이력 연결 커밋 `82ffa2b`, 통합 문서 정리 `10efd3c`를 반영했다.
+- PR #3의 base를 feature/project-bootstrap에서 main으로 변경하고 변경 내용·검증 결과·후속 범위를 갱신했다. GitHub에서 OPEN / MERGEABLE / CLEAN을 확인했다. main에는 아직 병합하지 않았다.
+- 이전 Gradle [PR #2](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/2)는 PR #3으로 대체되어 CLOSED 처리했다. 중복 거래 모듈을 별도로 병합하지 않는다.
+- 골격 [PR #1](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/1)은 MERGED이며 main의 PROJECT_STATUS.md는 골격 시점 문서다. 이 최신 진행 현황은 PR #3에 포함되며 main 반영은 해당 PR 병합 후 완료된다.
 
-## 골격 검증
+## 이번 변경·수정 내역
 
-Java 21과 Maven 3.9.11로 `mvn clean package`를 실행했다. JUnit 스모크 테스트 1건을 통과했고, 생성한 JAR를 실행해 콘솔 메시지를 확인했다. 두 번째 컴퓨터의 검증과 팀원 리뷰는 확인 대기다.
+| 구분 | 반영 내용 | 검증·주의점 |
+| --- | --- | --- |
+| API 호환 | AccountState·OrderType·FILLED·execute(Account, Order)·Order 생성자 검증 유지 | 신규 AccountSnapshot 중복 도입 없음 |
+| 총 원가 | 평균가만 저장하던 구조에서 정확한 totalCost 보존으로 변경 | 반복 매수 손익과 부분 매도 원가 나머지 회귀 통과 |
+| 보유 조회 | HoldingState.totalCost 추가, 기존 6인자 생성자 유지 | 평균가는 표시용 파생 값, 손익은 평가액-총 원가 |
+| 수수료 | FeePolicy 생성자 설정 주입, 기존 기본 10bp 호출 호환 | 20bp·올림·매매 현금 반영 검증 |
+| 최대 매수량 | 한 주씩 감소 대신 이진 탐색·안전한 예산 비교 | long 최대 예산과 q/q+1 경계 검증 |
+| 매도 오류 | SELL에 불필요했던 amount+fee 계산 제거 | 순입금은 유효하지만 매수 비용이 넘치는 사례 통과 |
+| 종목 오류 | UNKNOWN_SYMBOL 추가, 등록된 잘못된 가격과 구분 | 스냅샷 등록 목록으로 판정. 레거시 가격 람다는 0을 미등록으로 취급 |
+| 공통 설정 | GameConfig, 기본 35턴·10일 설정·시드·수수료 | 설정값 검증 완료, 실제 턴 엔진은 미구현 |
+| 시장 DTO | QuoteSnapshot·MarketSnapshot·PriceContext·분류 타입 추가 | 복사·수정 불가·코드순·최초 이전 가격 없음 검증 |
+| 시세 연결 | MarketSnapshot.asPriceSource() 추가 | 다음 시장 스냅샷 생성 후에도 같은 턴 참가자 체결가 유지 |
+| 전략 계약 | TradingStrategy·TradeDecision·Action 추가 | AccountState 입력, HOLD는 주문 미생성 |
+| 상태 보존 | 기존 계좌 변경 구조 유지, 실패 사전 검사 | 거절·현금 오버플로 후 계좌 보존 및 스냅샷 독립성 회귀 통과 |
+| 협업·문서 | 총괄 최종 검토 규정 및 공통 계약 v2, README·진행 현황 갱신 | 과거 검토 보고서와 현재 수정본의 상태를 구분 |
 
-## 내부 목표
+## 현재 상태
 
-작업명·담당·기한·검증 근거는 [Notion 일정관리](https://app.notion.com/p/a29d1e159b444a18824339865ee4b9c8)에 기록한다. 아래 날짜는 팀 내부 목표다.
+| 항목 | 구현·검증 상태 | 원격 반영 |
+| --- | --- | --- |
+| Java 21·Maven·Main·Game 골격 | 빌드·실행 검증 완료 | PR #1로 main 반영, fb6edd7 |
+| 현영님 계좌·거래 기반 | PR #3의 5f4b58e 코드를 재사용 | PR #3은 미병합 |
+| 원가·최대 매수량·매도 경계 오류 수정 | 현재 브랜치 구현, 기존 실패 회귀 4개 모두 통과 | 통합 후보 PR #3, main 미반영 |
+| GameConfig | 1,000만 원·5일·7턴·10bp·고정 시드, 10일 설정 지원 | 통합 후보 PR #3 |
+| 공통 시장 DTO·가격 문맥 | 방어적 복사·고정 가격 PriceSource·등록 종목 구분 | 통합 후보 PR #3 |
+| 전략 공통 타입 | TradingStrategy·TradeDecision·Action, AccountState 재사용 | 통합 후보 PR #3 |
+| 전체 테스트 | 62개 통과, 실패·오류·생략 0 | 로컬 검증 |
+| 시장·종목·가격 모델 | 미구현 | — |
+| 전략 4종·Player·콘솔 매매·게임 루프 | 미구현 | — |
+| 35/70턴·순위·ETF·12종목 | 미구현·미검증 | — |
 
-| 날짜 | 담당 | 작업 | 선행 작업 | 상태 |
-| --- | --- | --- | --- | --- |
-| 11/16 | 이진태 | 골격·환경 | 권한·JDK 확인 | 검토 중 |
-| 11/18 | 공동 | DTO·공개 계약 | 골격·환경 | 검토 중 |
-| 11/21 | 최현영 | 계좌·수수료 | DTO·계약 | 예정 |
-| 11/21 | 이진태 | 시장·가격 | DTO·계약 | 예정 |
-| 11/22 | 최현영 | 거래 서비스 | 계좌·시장 | 예정 |
-| 11/25 | 공동 | 전략 4종 | 계좌·시장 | 예정 |
-| 11/27 | 이진태 | 게임·콘솔 통합 | 거래·전략 | 예정 |
-| 11/29 | 공동 | 35턴 완주 테스트 | 게임 통합 | 예정 |
-| 12/06 | 공동 | 오류 수정·UML·README·발표 준비 | 완주 테스트 | 예정 |
+## 공통 계약
 
-## 확인 대기
+[공통 계약 v2](docs/SHARED_CONTRACTS.md)가 현재 구현 기준이다. 현영님의 AccountState·OrderType·FILLED·execute(Account, Order)를 유지한다.
 
-- 팀원 초대 수락과 저장소 접근 권한
-- 최현영의 계약 검토 및 두 팀원의 승인 기록
-- 최현영 환경에서 JDK/Maven·빌드·테스트·콘솔 실행 확인
-- 시장·거래·계좌·전략 구현과 35턴 완주 검증
-- 교수님 제출 경로와 정확한 발표일
+- Holding은 총 원가를 보존하고 일부 매도 원가를 비례 배분 후 내림한다. 평균가를 곱해 원가를 복원하지 않는다.
+- FeePolicy를 설정값으로 주입하며 수수료는 원 단위 올림이다. maxBuyQuantity는 이진 탐색과 오버플로 안전 비교를 사용한다.
+- MarketSnapshot.asPriceSource()는 한 턴 시세를 고정한다. UNKNOWN_SYMBOL과 등록 종목의 INVALID_PRICE를 구분한다.
+- Order 수량 오류는 기존 생성자 예외, HOLD는 주문 없음으로 유지한다. 실제 사람 재입력·봇 HOLD 경계는 게임 구현 시 연결한다.
+- 계좌 구조 전면 재설계는 하지 않고 예상 실패 후 현금·수량·총 원가·거래 기록 보존을 검증한다.
+- 프로젝트 총괄·최종 검토·병합 책임자는 이진태이며 작성자 외 팀원 리뷰는 사용자 지시에 따라 필수가 아니다.
 
-작업 완료 시 PR, 커밋 또는 버전, 실행 명령, 실제 결과를 기록한다.
+## 실행 근거
+
+Oracle Java 21.0.12.1, IntelliJ 내장 Maven 3.9.9에서 실행했다. pom.xml의 Java release 21, JUnit 5.13.4 및 기존 플러그인 버전은 유지했다. 기존 문서의 Maven 3.9.11은 이전 검증 환경이다.
+
+```sh
+"/Applications/IntelliJ IDEA CE.app/Contents/plugins/maven/lib/maven3/bin/mvn" -o -B -Dmaven.repo.local=/private/tmp/investment-review-m2 clean verify
+java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar
+```
+
+테스트: 기존 48개(미등록 종목 기대값 1곳 갱신), 오류 회귀 6개, 공통 타입·시세·수수료 연결 8개. 합계 62개 통과. 실제 JAR 실행은 기존 제목·골격 메시지 출력이며 완성된 게임 시연은 아니다.
+
+## 다음 작업
+
+1. PR #3은 통합 정리와 62개 회귀 검증을 완료한 병합 후보이며 최종 검토 후 main에 병합한다. 별도 PR로 같은 거래 모듈을 중복 병합하지 않는다.
+2. Phase 1: Market·TradableAsset·CommonStock·가격 모델·초기 6종목을 구현한다.
+3. 이후 전략 4종, Player·게임·콘솔 연결과 35턴 완주를 진행한다.
+4. 기본 게임 검증 후 일반 주식 10종+ETF 2종, 70턴을 검증한다.
+5. 양쪽 PC 실행·UML·발표 자료·정확한 발표일 및 제출 경로는 별도 확인한다.

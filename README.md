@@ -28,7 +28,9 @@ mvn clean package
 java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar
 ```
 
-JDK와 Maven이 사용하는 Java가 모두 21인지 확인한다. IntelliJ에서는 `pom.xml`을 Maven 프로젝트로 열고 `investment.Main`을 실행한다. 콘솔에 게임 제목과 골격 실행 완료 메시지가 표시된다. 계좌·거래·시장·전략과 35턴 게임은 후속 작업이다.
+JDK와 Maven이 사용하는 Java가 모두 21인지 확인한다. IntelliJ에서는 `pom.xml`을 Maven 프로젝트로 열고 `investment.Main`을 실행한다. 콘솔에 게임 제목과 골격 실행 완료 메시지가 표시된다. 현재 브랜치는 계좌·거래와 공통 계약을 구현했으며, 시장·전략·콘솔 매매·35턴 게임은 후속 작업이다.
+
+현재 메소드·DTO·수수료·시세 연결 규칙은 [공통 계약 v2](docs/SHARED_CONTRACTS.md)를 참고한다. 현영님 PR #3의 API를 재사용했고, 원가 보존·최대 수량·매도 경계 결함을 수정했다. `mvn clean verify`로 전체 회귀를 실행할 수 있다.
 
 ## 패키지 구성
 
