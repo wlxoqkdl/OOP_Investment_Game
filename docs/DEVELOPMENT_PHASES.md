@@ -4,14 +4,14 @@
 
 ## 현재 상태
 
-Phase 0과 계좌·거래 호환 수정은 PR #3으로 main 반영했고 PR #4로 결과를 문서화했다. 62개 테스트와 독립 모델 거래 10,000회 비교를 통과했다. Phase 1 시장·가격 엔진은 feature/market-engine에서 구현·검증했고 전체 테스트 77개가 통과했다. main 병합과 별개로 전략·게임 루프는 아직 미구현이다.
+Phase 0과 계좌·거래 호환 수정은 PR #3으로 main 반영했고 PR #4로 결과를 문서화했다. 62개 테스트와 독립 모델 거래 10,000회 비교를 통과했다. Phase 1 시장·가격 엔진은 전체 테스트 77개 재검증 후 PR #6으로 main에 반영했다. 전략·게임 루프는 아직 미구현이다.
 
 ## 남은 Phase
 
 | Phase | 작업 | 완료 기준 | 현재 상태 |
 | --- | --- | --- | --- |
 | 0. 기반·거래·공통 계약 | GameConfig·거래·원가·수수료·MAX·시장 DTO·전략 인터페이스 | 기존 결함 수정 및 62개 회귀 통과 | 완료·main 반영 |
-| 1. 시장·가격 | Market·종목 상태·가격 모델·일반 주식 6종 | 1원 하한·계산식·시드 재현·불변 스냅샷·거래/평가 연결 | 구현·77개 전체 테스트 통과, 기능 브랜치 |
+| 1. 시장·가격 | Market·종목 상태·가격 모델·일반 주식 6종 | 1원 하한·계산식·시드 재현·불변 스냅샷·거래/평가 연결 | 완료·77개 테스트 통과·PR #6 main 반영 |
 | 2. 전략 2종 | RandomStrategy·MomentumStrategy | 동일 decide(MarketSnapshot,AccountState), 서로 다른 판단·경계·HOLD·예산 준수 | 미구현 |
 | 3. 참가자·게임·콘솔 | Player·HumanPlayer·BotPlayer·ConsoleView·GameClock·Game 조립 | 직접 수량/MAX·조회·오류 재처리·35턴·105회 행동 기회·순위 | 미구현 |
 | 4. 통합·안정화 | 회귀·시세 공정성·끝까지 실행·깨끗한 checkout 검증 | 기존 테스트 유지, 35회 가격 갱신·최종 순위·예외 처리 | 미실시 |
@@ -33,6 +33,8 @@ Phase 0과 계좌·거래 호환 수정은 PR #3으로 main 반영했고 PR #4�
 - 전략에는 원본 Account·Market을 주지 않는다. 같은 FeePolicy로 수수료 포함 수량을 계산한다. Conservative·Aggressive는 제외다.
 
 ## Phase 3~4 세부 규칙
+
+- 담당 분리: 진태님은 Player·Game·거래 실행·턴·결산, 현영님은 ConsoleView·입력 DTO·해당 테스트를 구현한다. 메소드·EOF·책임 경계와 Claude CLI 프롬프트는 [콘솔 계약](CONSOLE_CONTRACT.md)에 고정한다. 콘솔은 기존 DTO로 독립 구현하므로 전략 작업을 기다리지 않는다.
 
 - 사람 1명·봇 2명, 각기 분리된 계좌, 동일 초기 자금. Player의 공통 상태·기능 재사용과 decide 오버라이딩이 실제 호출 흐름에 나타나야 한다.
 - Game은 조율, Market은 시세, TradeService는 거래, ConsoleView는 입출력. 모든 기능을 Game에 몰아넣지 않는다.

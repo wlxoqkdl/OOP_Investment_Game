@@ -6,8 +6,8 @@
 
 | 팀원 | 주 담당 |
 | --- | --- |
-| 이진태 | Maven·패키지·Main, Game·GameClock·GameConfig, Market·종목·시장 스냅샷, PriceModel·PriceContext, Player·ConsoleView, TradingStrategy·TradeDecision, RandomStrategy·MomentumStrategy, 시장·게임·해당 전략·통합 테스트, 최종 통합 |
-| 최현영 | Account·AccountState·Portfolio·Holding·계좌 스냅샷, Order·Transaction·TradeResult·TradeStatus·TradeService·FeePolicy, ConservativeStrategy·AggressiveStrategy, 계좌·수수료·주문·거래·해당 전략 테스트 |
+| 이진태 | Maven·Main, Game·GameClock·GameConfig, Market·종목·가격 모델·스냅샷, Player·HumanPlayer·BotPlayer, 전략 공통 계약·Random·Momentum, 거래 실행·MAX·결산·핵심 통합과 최종 검토 |
+| 최현영 | 기존 계좌·거래 원본 구현 기여. 추가 담당은 investment.ui의 ConsoleView·MenuAction·QuantityInput·RankingEntry와 해당 테스트. 입력 파싱·표시를 맡고 거래·턴 로직을 변경하지 않음 |
 
 공유 타입은 소유자가 구현하고 두 사람이 공개 서명, DTO 필드와 타입, 실패 처리, 변경 권한을 검토한다. 각 파일의 주 담당자는 한 명이다. 다른 담당 영역을 수정할 때 변경 이유와 테스트 결과를 PR에 기록하고 소유자의 리뷰를 받는다. 거래 계산과 계좌 상태 변경은 이진태가 리뷰한다.
 
@@ -22,6 +22,8 @@
 ## 공통 메소드 규약
 
 현재 구현과 소유자 지시에 따른 공개 계약은 [공통 계약 v2](docs/SHARED_CONTRACTS.md)를 따른다. 현영님의 AccountState·execute(Account, Order)·Order 생성자 검증을 유지하면서 Notion의 원가·수수료·턴 시세 규칙을 적용한다.
+
+콘솔 담당 배정·입출력 API·EOF·테스트와 Claude CLI 전달 프롬프트는 [콘솔 계약](docs/CONSOLE_CONTRACT.md)을 따른다. Conservative·Aggressive는 제외 범위이며 새 담당 태스크가 아니다. 기존 거래 결함 수정·통합과 새 콘솔 작업의 실제 기여를 구분해 기록한다.
 
 ## AI 생성 코드
 

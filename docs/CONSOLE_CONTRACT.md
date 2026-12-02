@@ -1,0 +1,249 @@
+# 현영님 콘솔 작업 계약·Claude CLI 전달 프롬프트
+
+작성일: 2026-12-02. 상태: 구현 전 계약. 이 문서의 메소드는 앞으로 현영님이 구현할 API이며 이미 존재한다고 가정하지 않는다.
+범위는 [SCOPE.md](SCOPE.md), 계좌·거래 타입은 [SHARED_CONTRACTS.md](SHARED_CONTRACTS.md)를 따른다.
+
+## 1. 역할과 병행 작업
+
+- 이진태: 시장·전략 2종·Player/HumanPlayer/BotPlayer·GameClock·게임 진행·거래 실행·MAX 계산·결산 정렬·최종 통합.
+- 최현영: 콘솔 출력·입력 파싱·콘솔 DTO·해당 테스트. 현재 문서의 인터페이스와 출력 데이터로 구현한다.
+- 콘솔은 이미 main에 있는 MarketSnapshot·AccountState·Transaction·TradeResult를 사용한다. 시장 엔진 PR #6도 main에 반영됐으며, 아직 없는 Player·GameClock을 기다릴 필요가 없다.
+- 화면 문구·공백·구분선은 현영님이 정할 수 있다. 메뉴 번호·메소드·자료형·EOF 의미는 이 계약을 유지한다.
+- 계약 변경이 필요하면 실제 코드와 충돌하는 지점·대안을 PR에 기록하고 진태님과 먼저 맞춘다. 임의로 핵심 API를 변경하거나 다른 DTO를 중복 생성하지 않는다.
+
+## 2. 수정 파일 소유권
+
+| 파일 | 담당·규칙 |
+| --- | --- |
+| src/main/java/investment/ui/ConsoleView.java | 최현영, 입출력·형식 검증·표시 |
+| src/main/java/investment/ui/MenuAction.java | 최현영, 아래 enum 값 고정 |
+| src/main/java/investment/ui/QuantityInput.java | 최현영, 정수/MAX 선택 값 |
+| src/main/java/investment/ui/RankingEntry.java | 최현영, 최종 표시용 값 |
+| src/test/java/investment/ui/*Test.java | 최현영, 스트림 주입 단위 테스트 |
+
+Main·Game·game/config/market/player/strategy/trading·pom.xml은 이 작업에서 변경하지 않는다. 핵심 로직 호출은 추후 진태님이 연결한다. 콘솔 확인을 이유로 MainTest나 기존 테스트의 기대값을 변경하지 않는다.
+테스트와 PR 설명에 실행·AI 활용 근거를 남긴다. 진태님이 최종 통합 후 프로젝트 진행 문서를 갱신한다.
+
+## 3. 메뉴와 입력 계약
+
+| 번호 | MenuAction | 의미 | 게임에서 행동 소모 |
+| --- | --- | --- | --- |
+| 1 | QUOTES | 시세 조회 | 없음 |
+| 2 | ACCOUNT | 자산 조회 | 없음 |
+| 3 | HISTORY | 거래 내역 | 없음 |
+| 4 | BUY | 매수 선택 | 실제 체결 성공 후 |
+| 5 | SELL | 매도 선택 | 실제 체결 성공 후 |
+| 6 | HOLD | 관망 | 있음 |
+
+MenuAction 값은 QUOTES, ACCOUNT, HISTORY, BUY, SELL, HOLD 여섯 개만 둔다. 임의의 종료·취소·비율·설정 메뉴를 추가하지 않는다. 입력 종료는 EOF 신호로 처리한다.
+ConsoleView는 행동 소모 여부를 판단하거나 턴을 변경하지 않는다. 표의 게임 처리 규칙은 진태님 구현 책임이다.
+
+### QuantityInput
+
+```java
+public record QuantityInput(Kind kind, long quantity) {
+    public enum Kind { EXACT, MAX }
+    // public static QuantityInput exact(long quantity)
+    // public static QuantityInput max()
+}
+```
+
+- EXACT는 quantity가 1 이상, MAX는 quantity=0이다. null Kind 또는 잘못된 조합은 생성자에서 거절한다.
+- exact(n), max() 정적 팩토리를 제공한다. MAX의 0은 '선택값'이며 실제 주문 수량 0을 허용하는 뜻이 아니다.
+- 화면에서 EXACT는 십진 숫자 문자열만 허용한다. 앞뒤 공백과 선행 0은 허용하고, 부호·소수점·쉼표·퍼센트는 허용하지 않는다. long을 넘는 값은 오류 안내 후 재입력한다.
+- MAX는 대소문자 무관하게 인식한다. 실제 가능한 매수·매도 수량을 콘솔에서 계산하지 않는다.
+
+### RankingEntry
+
+```java
+public record RankingEntry(String playerId, String playerName, long totalAssets) {}
+```
+
+- ID·이름은 null/공백 불가, totalAssets는 0 이상.
+- Game이 계산·정렬한 목록을 전달한다. 콘솔은 전달 순서대로 1위부터 표시하며 재정렬·합산하지 않는다. 동점의 ID 오름차순 처리는 Game 책임이다.
+- Player 또는 Account 원본을 화면에 전달하지 않기 위한 최소 표시용 DTO다.
+
+## 4. ConsoleView 공개 메소드
+
+기본 생성자는 아래 하나로 고정한다. 추가 생성자나 전역 System.in/out 참조는 필요하지 않다.
+
+```java
+public ConsoleView(java.io.Reader input, java.io.PrintWriter output);
+
+public java.util.Optional<MenuAction> readMenu();
+public java.util.Optional<String> readSymbol();
+public java.util.Optional<QuantityInput> readQuantity();
+
+public void showTurn(int day, int turnInDay, int turnsPerDay);
+public void showMarket(investment.market.MarketSnapshot market);
+public void showAccount(investment.trading.AccountState account);
+public void showTransactions(java.util.List<investment.trading.Transaction> transactions);
+public void showTradeResult(investment.trading.TradeResult result);
+public void showRanking(java.util.List<RankingEntry> ranking);
+public void showMessage(String message);
+public void showError(String message);
+```
+
+### Reader·PrintWriter·EOF
+
+- 주입된 Reader를 하나의 BufferedReader로 감싸거나 이미 BufferedReader면 재사용한다. 메소드마다 입력 버퍼를 새로 만들지 않는다.
+- 각 입력 메소드는 프롬프트를 출력·flush한 뒤 한 줄을 읽는다. readMenu는 메뉴도 함께 출력한다.
+- 형식이 잘못된 줄은 안내하고 해당 메소드에서 반복 입력한다. 유효한 값 또는 EOF가 나올 때만 반환한다.
+- 줄의 내용이 빈 문자열인 것과 Reader.readLine()의 null을 구분한다. null만 EOF이며 Optional.empty()를 반환한다. EOF를 HOLD·0·빈 종목으로 변환하지 않는다.
+- IO 실패는 UncheckedIOException 등으로 전달한다. 실제 읽기 오류를 EOF로 속이거나 무한 재시도하지 않는다. 모든 RuntimeException을 포괄적으로 삼키지 않는다.
+- 주입받은 입력·출력은 닫지 않는다. System.exit(), 프로세스 종료, Reader.ready()를 이용한 EOF 추정, Scanner의 토큰/줄 혼용을 사용하지 않는다.
+- 생성자 null 인자는 즉시 거절한다. 출력·입력 테스트는 StringReader/StringWriter로 수행한다.
+
+### 입력별 세부 동작
+
+- readMenu: 앞뒤 공백 제거 후 정확히 1~6만 허용한다. 0·7·문자·빈 줄은 재입력한다.
+- readSymbol: trim 후 Locale.ROOT 기준 대문자로 반환한다. 빈 줄은 재입력한다. 종목 존재 여부는 판단하지 않는다. UNKNOWN_SYMBOL 판정은 기존 TradeService가 담당한다.
+- readQuantity: 위 QuantityInput 규칙대로 반환한다. 현재가·잔액·보유량을 받거나 주문을 생성하지 않는다.
+- 각 입력 메소드에서 EOF를 만나면 즉시 Optional.empty(). Game은 '입력 종료'를 한 번 알리고 정상 종료하도록 후속 구현한다. 매수 도중 EOF라도 주문 실행·계좌 변경 없이 종료한다.
+
+## 5. 출력 데이터와 금지 계산
+
+| 메소드 | 표시할 값·규칙 |
+| --- | --- |
+| showTurn | 1부터 시작하는 day·turnInDay, 하루 turnsPerDay. 범위 밖 값은 호출 오류로 거절 |
+| showMarket | 코드·현재가·직전 가격·변동률·위험군. 종목 코드순. 이전 가격 없으면 '-' 등으로 표시 |
+| showAccount | cash·marketValue·totalAssets 및 보유 code·quantity·averagePrice·totalCost·currentPrice·marketValue·profit |
+| showTransactions | 전달된 체결 순서 그대로 매수/매도·코드·수량·가격·수수료. 실패 주문을 기록에 임의 추가하지 않음 |
+| showTradeResult | result.message()와 필요 시 status. 체결·거절 결과를 새로 판정하지 않음 |
+| showRanking | 전달된 순서대로 순위·ID/이름·totalAssets |
+| showMessage/showError | 일반 안내·오류 안내. 오류 문자열을 보고 재입력 흐름을 결정하지 않음 |
+
+- 기존 record 필드명은 실제 코드 그대로 사용한다. AccountState(cash, holdings, marketValue, totalAssets), HoldingState(code, quantity, averagePrice, currentPrice, marketValue, profit, totalCost), Transaction(type, code, quantity, price, fee).
+- QuoteSnapshot은 code/currentPrice/previousPrice/assetType/riskLevel을 제공한다. 이름 필드는 없으므로 코드만 출력한다. 이름을 얻으려고 Market 원본을 UI에 주입하지 않는다.
+- 표시용 가격 변동률은 이전 가격이 있을 때 `(currentPrice / (double) previousPrice - 1) * 100`으로 산출할 수 있다. 이는 표시 계산이며 전략 판단·가격 갱신에 사용하지 않는다.
+- 원 단위·수량은 long 그대로 표시한다. 천 단위 구분·증감 부호·한글 문구는 허용하되 환경 locale에 따라 테스트가 흔들리지 않게 명시한다.
+- 손익·총자산·수수료·원가·가능 수량을 다시 계산하지 않는다. Transaction.amount()/cashChange()처럼 기존 도메인 메소드로 제공되는 값을 표시하는 것은 가능하다.
+- 빈 보유 목록·빈 거래 목록·빈 순위는 정상 안내한다. 입력 컬렉션은 변경하지 않는다. 보유 코드순 표시가 필요하면 복사·정렬한다.
+- null 인자는 호출 오류로 구분하고 fail-fast한다. 계좌 잔액 부족 등 비즈니스 실패와 혼동하지 않는다.
+
+## 6. 연결 흐름 — 진태님 책임
+
+1. Game/HumanPlayer가 view.readMenu() 호출.
+2. QUOTES/ACCOUNT/HISTORY면 현재 스냅샷·기록을 출력하고 같은 턴에서 다시 메뉴 선택.
+3. BUY/SELL이면 readSymbol()·readQuantity() 호출. 중간 EOF는 실행 없이 종료.
+4. EXACT면 수량 사용, MAX면 공통 거래 계산으로 결정한다. 매수는 주입 FeePolicy 기반 TradeService.maxBuyQuantity(), 매도는 현재 보유량. 결과 0은 Order를 만들지 않고 안내 후 재선택.
+5. Order/TradeDecision 생성, 기존 거래 실행, showTradeResult 호출. 실제 체결 성공 또는 HOLD일 때만 행동 소모.
+6. 같은 턴 3명이 끝나면 가격 갱신 한 번, 다음 턴에는 새 스냅샷/서비스로 진행.
+
+이 흐름을 현영님이 ConsoleView 안에 구현하지 않는다. Player·Game이 아직 없어도 UI 테스트를 독립 실행할 수 있어야 한다.
+
+## 7. 최소 테스트·완료 기준
+
+| 검증 | 기대 결과 |
+| --- | --- |
+| 메뉴 1~6 | 각각 올바른 MenuAction |
+| 잘못된 메뉴→정상 입력 | 오류 안내 후 정상 값 반환, 무한 루프 없음 |
+| 종목 앞뒤 공백·소문자 | 대문자 코드 반환. 존재 여부는 임의 판정하지 않음 |
+| 정수 1·Long.MAX_VALUE·선행 0 | EXACT 정상 반환 |
+| MAX/mAx | Kind.MAX·quantity=0 |
+| 0·음수·+기호·문자·소수·쉼표·%·long 초과→정상 입력 | 형식 오류 후 재입력 |
+| 세 입력 메소드의 즉시 EOF·오류 뒤 EOF | Optional.empty(), 빠른 종료 |
+| Reader가 IOException 발생 | EOF로 위장하지 않고 예외 전달 |
+| 출력 데이터·빈 목록·최초 이전 가격 없음 | 필수 값 표시, 입력 데이터 불변 |
+| 순위 목록이 미리 정렬돼 전달됨 | 순서를 그대로 표시, UI에서 동점 규칙 재계산 안 함 |
+| 주입된 스트림 수명 | UI가 임의로 close하지 않음 |
+
+- JUnit 5와 StringReader/StringWriter를 사용한다. 테스트를 위해 System.setIn/setOut을 바꾸지 않는다.
+- 화면 전체 공백까지 고정하는 테스트 대신 반환 타입·필수 내용·재입력/EOF·데이터 불변을 검증한다.
+- 테스트 개수 맞추기가 목표가 아니다. 기존 테스트를 삭제하거나 고쳐서 통과시키지 않는다.
+- `mvn clean verify` 전체 성공, 실제 실행 JDK/Maven 버전·테스트 수·결과·변경 파일·AI 도구/사용/검토를 PR에 기재한다. 실제 호출 시연은 핵심 게임 연결 후 별도 통합 확인한다.
+- MAX 계산·거래·턴·정렬 코드를 UI에 넣거나 제외 기능을 추가하면 완료로 보지 않는다.
+
+## 8. 현영님 작업 시작 방법
+
+이 파일을 현영님 컴퓨터에 전달한다. 아래 준비 명령은 GitHub 저장소의 로컬 clone에서 실행한다. 먼저 git status로 기존 작업을 확인하고 보존한다. 변경을 지우거나 강제 checkout/reset/pull하지 않는다.
+
+```sh
+git status
+git fetch origin
+git switch main
+git merge --ff-only origin/main
+git switch -c feature/console-view
+```
+
+main에 이 문서가 아직 없으면 전달받은 Markdown 파일을 읽는다. main의 기존 DTO만으로 시작 가능하며 진태님 전략·게임 구현을 기다릴 필요가 없다. 이미 같은 브랜치가 있거나 로컬 변경·분기 때문에 명령이 실패하면 기존 작업을 보존하고 상태를 먼저 확인한다.
+
+Claude CLI를 평소 방법대로 실행한 뒤 **아래 텍스트 전체를 대화 입력에 붙여 넣는다.** 특정 Claude CLI 플래그·설치 방식에 의존하지 않는 작업 프롬프트다. 문서를 첨부하거나 실제 저장 경로를 함께 전달한다.
+
+## 9. Claude CLI에 붙여 넣을 작업 프롬프트
+
+```text
+이 저장소는 Java 21·Maven·JUnit 5 기반 콘솔 모의투자 게임입니다.
+나는 최현영이고, 프로젝트 총괄 이진태가 핵심 시장/전략/게임 로직을 담당합니다.
+내 작업은 콘솔 입출력과 관련 테스트입니다. 다른 담당자의 코드와 작업을 존중하고
+기존 변경을 되돌리거나 덮어쓰지 마세요.
+
+먼저 다음을 읽으세요.
+1. 전달받은 CONSOLE_CONTRACT.md (저장소에 있으면 docs/CONSOLE_CONTRACT.md)
+2. docs/SCOPE.md, docs/SHARED_CONTRACTS.md, CONTRIBUTING.md
+3. 실제 MarketSnapshot·QuoteSnapshot·AccountState·HoldingState·Transaction·TradeResult
+4. pom.xml과 기존 테스트 패턴
+
+문서와 실제 코드가 다르면 해당 차이와 호출 영향부터 알려주세요.
+없는 메소드를 추측해서 호출하거나 기존 도메인 API를 콘솔 편의에 맞춰 바꾸지 마세요.
+이 콘솔 계약의 현재 소유권 배정이 과거 ConsoleView 담당표보다 우선합니다.
+
+구현 소유 범위:
+- src/main/java/investment/ui/ConsoleView.java
+- src/main/java/investment/ui/MenuAction.java
+- src/main/java/investment/ui/QuantityInput.java
+- src/main/java/investment/ui/RankingEntry.java
+- src/test/java/investment/ui/*Test.java
+
+위 파일만 구현/수정하세요. 핵심 game/market/trading/config/player/strategy,
+Main, pom.xml, 기존 테스트는 수정하지 마세요. 계약 변경이 꼭 필요하면
+사유와 제안을 먼저 보고하고 다른 담당 영역에 대한 임의 수정은 멈추세요.
+
+공개 API는 전달 문서의 4절을 정확히 따르세요.
+ConsoleView(Reader, PrintWriter)를 사용하고 입력은 Optional로 EOF를 전달하세요.
+readMenu()는 QUOTES/ACCOUNT/HISTORY/BUY/SELL/HOLD를 1~6에 대응합니다.
+readSymbol()은 trim + Locale.ROOT 대문자 변환, 존재 여부 판정은 하지 않습니다.
+readQuantity()는 양의 long 정수 또는 MAX 선택을 QuantityInput으로 반환합니다.
+MAX는 Kind.MAX, quantity=0이며 실제 주문 0주가 아닙니다.
+입력 형식 오류는 안내 후 같은 입력을 반복하되, EOF는 즉시 Optional.empty()입니다.
+IOException을 EOF로 위장하거나 모든 RuntimeException을 삼키지 마세요.
+주입받은 스트림은 닫지 않고, 프롬프트는 flush하세요.
+
+출력은 기존 불변 DTO와 전달된 값을 사용하세요.
+직전 가격 없음·빈 보유/거래/순위 목록을 정상 처리하세요.
+순위는 Game이 정렬한 전달 순서 그대로 표시하고 재계산하지 마세요.
+손익·총자산·원가·수수료·MAX 수량을 직접 계산하지 마세요.
+표시용 가격 변동률만 계약에 정한 방식으로 계산할 수 있습니다.
+
+절대 하지 않을 작업:
+- Account나 Market 원본을 UI에 주입해 수정
+- TradeService.execute 호출, Order 생성, 턴/일수 진행, 봇 판단
+- MAX 실제 수량 계산, 잔액/보유 부족 같은 거래 검증
+- GUI·ETF·뉴스·비율 주문 메뉴·추가 전략·외부 API
+- System.exit, System.in/out 전역 고정, 기존 코드 삭제/강제 복구
+
+현재 DTO와 수수료/거래 API는 이미 구현돼 있습니다.
+게임 루프/Player가 없더라도 스냅샷·기록 fixture와 StringReader/StringWriter로
+콘솔을 독립 테스트하세요. 임시 Game이나 중복 Account 클래스를 만들지 마세요.
+
+문서 7절의 정상/오류/EOF/IO 실패/long 경계/출력 불변 테스트를 작성하고
+전체 mvn clean verify를 실행하세요. Maven이 없으면 환경 문제를 명시하고
+IntelliJ에 설정된 Maven 경로를 확인하세요. 실행하지 않은 테스트를 통과로 표시하지 마세요.
+
+완료 보고에 다음을 포함하세요.
+- 변경 파일과 공개 메소드
+- 실행한 JDK/Maven 버전·명령·테스트 결과
+- 핵심 로직을 변경하지 않았다는 diff 근거
+- 입력/출력 예시와 EOF 처리
+- 실제 AI 활용 도구·내용·검토/수정 부분
+- 남은 통합 항목 및 계약 변경 제안(있다면)
+
+브랜치는 feature/console-view를 사용하고 main에 직접 쓰거나 자동 병합하지 마세요.
+커밋/PR 설명은 실제 변경과 검증을 반영하고, 원격 push/PR 생성 여부는 내 지시에 따르세요.
+이진태가 최종 Game/HumanPlayer 연결과 병합을 담당합니다.
+```
+
+## 10. 전달·통합 확인
+
+현영님은 이 계약 기준의 콘솔 구현·테스트를 PR로 전달하고, 진태님은 실제 타입/메소드/EOF 규칙과 Game 호출부를 대조한다. 화면 문구 변경만으로 핵심 로직을 바꾸지 않는다.
+서로 다른 AI가 같은 ConsoleView/공통 DTO를 동시에 만들지 않도록 소유권을 지킨다. 이 문서 작성은 현영님 구현·검토·테스트 완료를 의미하지 않는다.
