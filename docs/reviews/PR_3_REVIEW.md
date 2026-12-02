@@ -1,5 +1,13 @@
 # PR #3 병합 전 검증
 
+## 최종 재검증·병합 완료
+
+2026-12-01, head `f1b657159ad8fecf3a3afd885424d11d5d69babe`에서 clean verify(62개 통과), JAR 골격 실행, 변경 파일·공통 API·원본 이력·충돌 여부를 재확인했다. 추가로 고정 시드 20261201+bp를 사용해 수수료율 0/10/20/500/10000bp마다 2,000회씩 총 10,000회 거래를 독립 모델과 비교했다. 현금·수량·총 원가·평가손익·총자산·실패 상태 보존이 모두 일치했다. 새 병합 차단 결함은 발견하지 못했다.
+
+사용자의 조건부 병합 승인에 따라 검증 head를 --match-head-commit으로 지정하여 병합했다. GitHub MERGED 확인, 병합 커밋 `3aaf1a18094a7effd951a43a2bee7456e38adf33`, 병합 시각 2026-12-01 22:11:18 KST. 원격·로컬 main 반영을 확인했다. 아래 최초 보류 판정은 수정 전 코드의 역사 기록이다.
+
+독립 모델 검증 소스: [FinalMergeProbe.java](FinalMergeProbe.java). 빌드 후 `javac --release 21 -cp target/classes -d /private/tmp docs/reviews/FinalMergeProbe.java` 및 `java -cp /private/tmp:target/classes FinalMergeProbe`로 재현할 수 있다. 운영 Java 소스에 포함되는 파일은 아니다.
+
 > 후속 상태: 아래는 수정 전 5f4b58e의 검증 기록이다. 발견 결함은 Phase 0 통합 후보에서 수정했고, 기존 48개 및 추가 14개를 합쳐 62개 테스트가 통과했다. 현재 API는 [공통 계약 v2](../SHARED_CONTRACTS.md)를 따른다. 기존 PR #3을 통합 후보로 갱신하며, 아래 '병합 보류'는 수정 전 코드에 대한 판정이다.
 
 판정: **수정 후 재검증 필요. 현재 병합 보류 권장. 실제 merge·PR 리뷰 게시·브랜치 수정은 수행하지 않았다.**
