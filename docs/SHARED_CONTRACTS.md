@@ -7,7 +7,7 @@
 
 - 작업 브랜치: feature/shared-contracts, 기반 main의 골격 병합 커밋 fb6edd7.
 - 계좌·거래 코드와 기존 테스트는 현영님 PR #3의 5f4b58e에서 가져와 수정했다. 통합 과정에서 원본 커밋을 조상으로 보존했다. PR #3을 통해 main에 병합했다(3aaf1a1).
-- GameConfig, 시장·가격 계산 입력 DTO, 전략 공통 타입을 추가했다. 실제 Market·가격 모델·전략 2종·Player·턴 엔진·콘솔 주문 메뉴는 후속 구현이다.
+- GameConfig, 시장·가격 계산 입력 DTO, 전략 공통 타입을 추가했다. Market·가격 모델은 Phase 1 기능 브랜치에서 구현했다. 전략 2종·Player·턴 엔진·콘솔 주문 메뉴는 후속 구현이다.
 - 현재 Main은 기존 골격 실행을 유지한다. 게임 일수·수수료 설정은 공통 타입과 연결 테스트에서 검증했으며 아직 35턴 게임 루프는 없다.
 
 ## 유지한 공개 계약
@@ -40,7 +40,7 @@ TradeDecision도 유효한 행동 값만 생성한다. 후속 UI/봇 경계에�
 
 기존 6인자 HoldingState 생성자도 유지하며 totalCost는 marketValue-profit으로 계산한다. 새 내부 조회 경로는 정확한 총 원가를 7번째 인자로 전달한다. record component가 늘어났으므로 향후 record pattern을 사용한다면 해당 호출부도 7개 필드로 맞춘다.
 AssetType=COMMON_STOCK/ETF, RiskLevel=DEFENSIVE/NORMAL/GROWTH. 가격·금액·수량·총 원가는 long, 변동률 계산만 double.
-최초 turn=0이며 이전 가격 없음. 미래 Market은 일반 주식 6종 갱신을 완료하고 turn을 증가시킨 새 스냅샷을 반환해야 한다. 현재 DTO는 갱신 엔진 자체를 구현하지 않는다.
+최초 turn=0이며 이전 가격 없음. Phase 1 Market은 일반 주식 6종 갱신을 완료하고 turn을 증가시킨 새 스냅샷을 반환한다. 현재 DTO는 갱신 엔진 자체를 구현하지 않는다.
 
 ## 시세 연결과 실패 구분
 
@@ -86,3 +86,7 @@ JAR는 기존 골격 출력을 확인한다. Random·Momentum 전략과 35턴 �
 ## 범위 축소에 따른 보존 규칙
 
 AssetType.ETF·withDays(10)·비율 계산 및 기존 단위 회귀는 호환용 보존이다. 제품은 6종목·2봇·35턴·정수/MAX만 제공한다. ETF 모델·70턴·추가 전략·비율 메뉴는 구현 목표에서 제외한다. 게임은 GameConfig와 주입 FeePolicy를 사용해 중복 계산·설정 불일치를 피한다.
+
+## Phase 1 가격 API
+
+PriceModel.nextPrice(TradableAsset, PriceContext), Market.standard(GameConfig), Market.snapshot()/advancePrices()가 구현됐다. TradableAsset은 읽기 전용 인터페이스, CommonStock은 불변 record이며 내부 가격 계산을 갖지 않는다. Game 조립부에서는 한 턴 스냅샷/서비스를 공유하고 다음 턴 새 서비스로 바꾼다. 상세는 [시장 엔진](MARKET_ENGINE.md)을 따른다. 기존 거래 API는 변경하지 않았다.

@@ -28,13 +28,13 @@ mvn clean package
 java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar
 ```
 
-JDK와 Maven이 사용하는 Java가 모두 21인지 확인한다. IntelliJ에서는 `pom.xml`을 Maven 프로젝트로 열고 `investment.Main`을 실행한다. 콘솔에 게임 제목과 골격 실행 완료 메시지가 표시된다. 현재 브랜치는 계좌·거래와 공통 계약을 구현했으며, 시장·전략·콘솔 매매·35턴 게임은 후속 작업이다.
+JDK와 Maven이 사용하는 Java가 모두 21인지 확인한다. IntelliJ에서는 `pom.xml`을 Maven 프로젝트로 열고 `investment.Main`을 실행한다. 콘솔에 게임 제목과 골격 실행 완료 메시지가 표시된다. 현재 기능 브랜치는 계좌·거래·공통 계약과 시장·가격 엔진을 구현했다. 실제 전략·콘솔 매매·35턴 게임은 후속 작업이다.
 
 현재 메소드·DTO·수수료·시세 연결 규칙은 [공통 계약 v2](docs/SHARED_CONTRACTS.md)를 참고한다. 현영님 PR #3의 API를 재사용했고, 원가 보존·최대 수량·매도 경계 결함을 수정했다. `mvn clean verify`로 전체 회귀를 실행할 수 있다.
 
 ## 패키지 구성
 
-Maven의 표준 구조인 `src/main/java`와 `src/test/java`를 사용한다. 실행 진입점은 `investment.Main`, 게임 진행은 `investment.game`에 둔다. `config`, `market`, `trading`, `player`, `strategy`, `ui`는 해당 기능 작업에서 추가한다.
+Maven의 표준 구조인 `src/main/java`와 `src/test/java`를 사용한다. 실행 진입점은 `investment.Main`, 게임 진행은 `investment.game`에 둔다. `config`는 설정, `market`은 종목·시세·가격 정책, `trading`은 거래·계좌, `strategy`는 전략 공통 계약이다. `player`·`ui`와 실제 전략은 후속 단계에서 추가한다.
 
 ## 객체지향 설계 계획
 
@@ -48,7 +48,7 @@ Maven의 표준 구조인 `src/main/java`와 `src/test/java`를 사용한다. �
 
 [최종 범위와 축소 결정](docs/SCOPE.md) · [축소 개발 Phase](docs/DEVELOPMENT_PHASES.md)
 
-최종 수용 기준은 참가자 3명·35턴·105회 행동 기회·가격 갱신 35회·직접 수량/MAX·정상/예외 거래·최종 순위다. 현재 계좌·거래·공통 타입만 구현됐고 게임 완주는 아직 미검증이다.
+최종 수용 기준은 참가자 3명·35턴·105회 행동 기회·가격 갱신 35회·직접 수량/MAX·정상/예외 거래·최종 순위다. 현재 계좌·거래·공통 타입·시장 엔진을 구현했고 게임 완주는 아직 미검증이다. [시장 엔진 API·기본 종목·검증](docs/MARKET_ENGINE.md)을 참고한다.
 
 사용자 제공 공지 기준 마감: **2026-12-08 22:00 KST**. 전체 실행 가능한 프로젝트·README·발표 PDF를 교수님 2026-OOP 저장소에 Fork & PR로 제출한다. 정확한 소유자 URL·분반·팀 번호는 미확인이다.
 
