@@ -2,14 +2,15 @@
 
 기준일: 2026-12-02. 통합 기준: `main`, 시장 엔진 PR #6 병합 커밋 `180a3dc`.
 
-## 현재 main과 Random 전략 작업
+## 현재 main과 Momentum 전략 작업
 
-- main 반영 완료: PR #1 골격, #3 거래/공통 계약, #4 병합 기록, #5 축소 범위, #6 시장 엔진(`180a3dc`), #7 콘솔 계약·담당 배정(`fa4911a`). #2는 이전 중복 PR로 CLOSED다.
-- 현영님은 main의 docs/CONSOLE_CONTRACT.md와 9절 Claude CLI 프롬프트로 독립 콘솔 작업을 시작할 수 있다. 콘솔 코드가 구현됐다는 의미는 아니다.
-- feature/random-strategy에서 RandomStrategy와 테스트 11개를 추가했다. 기존 77개를 포함해 **88개 통과**, 실패·오류·생략 0. 아직 main 병합 전이다.
-- Random은 1/3 행동 선택, 현금 10% 수수료 포함 예산, 보유량 25% 올림 매도, 불가능 시 HOLD를 구현한다. 기존 FeePolicy·거래·시장 API는 변경하지 않았다.
-- 다음 작업은 Random 후보 검토·통합 및 MomentumStrategy 구현이다. Player·Game·ConsoleView 구현과 105회 행동 완주는 아직 남아 있다.
-- API·주입·난수와 검증 기준: [전략 문서](docs/STRATEGIES.md).
+- main 반영 완료: PR #1 골격, #3 거래/공통 계약, #4 병합 기록, #5 축소 범위, #6 시장 엔진, #7 콘솔 계약, #8 Random 전략(`5f63134`). #2는 이전 중복 PR로 CLOSED다.
+- 현영님 콘솔 계약·메소드·Claude CLI 프롬프트는 main에 공유됐다. 콘솔 실제 구현·테스트 완료를 가정하지 않는다.
+- feature/momentum-strategy에서 MomentumStrategy와 테스트 20개를 추가했다. 전체 **108개 통과**, 실패·오류·생략 0. Momentum은 아직 main 병합 전이다.
+- Momentum: -1% 이하 보유분 50% 올림 매도 우선, 매도 없으면 +1% 이상 최고 상승 종목에 현금 20% 예산·매수 후 해당 종목 비중 40% 제한.
+- 수수료 차감 후 총자산으로 비중을 검사하고 ±1%·상승률 순위는 정수 비교한다. 500개 조건의 독립 전수 수량 검산과 두 전략의 35회 시장 연결 테스트를 통과했다.
+- 기존 시장·거래·설정·콘솔 API는 변경하지 않았다. 다음은 전략 통합과 Player/HumanPlayer/BotPlayer·GameClock·게임 루프 구현이다.
+- API·후보 선택·정량 검증: [전략 문서](docs/STRATEGIES.md). 아직 사람 포함 105회 행동 완주는 미구현이다.
 
 
 ## Phase 1 시장·가격 엔진 구현
@@ -85,9 +86,9 @@
 | GameConfig | 1,000만 원·5일·7턴·10bp·고정 시드, 10일 설정 지원 | PR #3으로 main 반영 |
 | 공통 시장 DTO·가격 문맥 | 방어적 복사·고정 가격 PriceSource·등록 종목 구분 | PR #3으로 main 반영 |
 | 전략 공통 타입 | TradingStrategy·TradeDecision·Action, AccountState 재사용 | PR #3으로 main 반영 |
-| 전체 테스트 | Random 후보 88개 통과, main 시장 엔진 77개 재검증 | 기능 브랜치/기준 구분 |
+| 전체 테스트 | Momentum 후보 108개 통과, main Random 88개 검증 | 기능 브랜치/기준 구분 |
 | 시장·종목·가격 모델 | Phase 1 구현·시장/가격 15개 신규 테스트 통과 | PR #6으로 main 반영 |
-| 전략·참가자·콘솔·게임 | Random 구현·11개 신규 테스트 통과, 나머지 미구현 | Random 기능 브랜치, main 미병합 |
+| 전략·참가자·콘솔·게임 | Random main 반영, Momentum 후보 구현·20개 신규 테스트 통과, 나머지 미구현 | Momentum 기능 브랜치 |
 | 35턴·순위 | 미구현·미검증 | — |
 
 ## 공통 계약
@@ -114,7 +115,7 @@ java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar
 
 ## 다음 작업
 
-1. RandomStrategy 구현 후보를 검토·통합하고 MomentumStrategy를 구현한다. 콘솔은 현영님이 별도 병행한다.
-2. 이후 Random·Momentum, Player·게임·콘솔 연결과 35턴·105회 행동 기회 완주를 진행한다.
+1. Momentum 후보를 검토·통합하고 Player·HumanPlayer·BotPlayer를 구현한다. 콘솔은 현영님이 별도 병행한다.
+2. GameClock·Game을 구현해 두 전략·콘솔을 연결하고 35턴·105회 행동 기회를 검증한다.
 3. 기본 게임 통합·오류 수정 후 최종 UML·README·발표 PDF·AI/기여 기록·코드 수정 시연을 준비한다.
 4. 양쪽 PC 실행·UML·발표 자료·정확한 발표일 및 제출 경로는 별도 확인한다.
