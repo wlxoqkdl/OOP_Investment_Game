@@ -65,4 +65,4 @@ Oracle Java 21.0.12.1 / IntelliJ Maven 3.9.9, clean verify **77개 통과(기존
 - 모델 오류·가격 0 거절 시 가격/턴 보존과 같은 난수 입력 재시도.
 - 3개 계좌의 같은 턴 체결가, 갱신 후 총자산 재평가, 미등록 코드 거절 후 계좌 보존.
 
-35회 시장 갱신 검증은 사람/봇 105회 행동을 포함한 게임 완주 검증이 아니다. 다음 단계는 Random·Momentum 구현이다.
+35회 시장 갱신 검증은 사람/봇 105회 행동을 포함한 게임 완주 검증이 아니다. 위 수치는 Phase 1 검증 기록이다. 이후 Random은 main 반영, Momentum은 PR #9 후보로 구현했다. 최신 코드 설명은 [CODE_GUIDE](CODE_GUIDE.md)와 [전략 문서](STRATEGIES.md), 진행 상태는 PROJECT_STATUS를 따른다.

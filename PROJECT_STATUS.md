@@ -4,6 +4,8 @@
 
 ## 현재 main과 Momentum 전략 작업
 
+코드 이해 문서: [CODE_GUIDE.md](docs/CODE_GUIDE.md)를 현재 Momentum 후보 소스 기준으로 작성했다. 클래스·메소드·실제 호출·설계 이유·수정 연습과 미구현 상속/게임을 구분한다. 이후 구조 변경 시 CODE_GUIDE를 같은 PR에서 갱신하고 진행·검증은 이 PROJECT_STATUS에 별도로 기록한다. 이번 문서 작업은 운영 코드·테스트 실행 결과를 바꾸지 않는다.
+
 - main 반영 완료: PR #1 골격, #3 거래/공통 계약, #4 병합 기록, #5 축소 범위, #6 시장 엔진, #7 콘솔 계약, #8 Random 전략(`5f63134`). #2는 이전 중복 PR로 CLOSED다.
 - 현영님 콘솔 계약·메소드·Claude CLI 프롬프트는 main에 공유됐다. 콘솔 실제 구현·테스트 완료를 가정하지 않는다.
 - feature/momentum-strategy에서 MomentumStrategy와 테스트 20개를 추가했다. 전체 **108개 통과**, 실패·오류·생략 0. Momentum은 아직 main 병합 전이다.
