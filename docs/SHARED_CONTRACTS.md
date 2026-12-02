@@ -1,14 +1,14 @@
 # 공통 계약 v2 — 실제 구현 기준
 
 2026-12-01. 사용자가 승인한 '현영님 API 재사용 + Notion 동작 규칙'을 적용했다.
-이 문서가 이전 INTEGRATION_CONTRACT의 일괄 rename 목표보다 우선한다. Notion 원본은 이번 작업에서 수정하지 않았다.
+이 문서가 이전 INTEGRATION_CONTRACT의 일괄 rename 목표보다 우선한다. 기능 범위는 [축소 결정](SCOPE.md)을 따른다. 2026-12-02 Notion 범위 문서에도 축소 결정을 반영했다.
 
 ## 코드 출처와 범위
 
 - 작업 브랜치: feature/shared-contracts, 기반 main의 골격 병합 커밋 fb6edd7.
 - 계좌·거래 코드와 기존 테스트는 현영님 PR #3의 5f4b58e에서 가져와 수정했다. 통합 과정에서 원본 커밋을 조상으로 보존했다. PR #3을 통해 main에 병합했다(3aaf1a1).
-- GameConfig, 시장·가격 계산 입력 DTO, 전략 공통 타입을 추가했다. 실제 Market·가격 모델·전략 4종·Player·턴 엔진·콘솔 주문 메뉴는 후속 구현이다.
-- 현재 Main은 기존 골격 실행을 유지한다. 게임 일수·수수료 설정은 공통 타입과 연결 테스트에서 검증했으며 아직 35/70턴 게임 루프는 없다.
+- GameConfig, 시장·가격 계산 입력 DTO, 전략 공통 타입을 추가했다. 실제 Market·가격 모델·전략 2종·Player·턴 엔진·콘솔 주문 메뉴는 후속 구현이다.
+- 현재 Main은 기존 골격 실행을 유지한다. 게임 일수·수수료 설정은 공통 타입과 연결 테스트에서 검증했으며 아직 35턴 게임 루프는 없다.
 
 ## 유지한 공개 계약
 
@@ -40,7 +40,7 @@ TradeDecision도 유효한 행동 값만 생성한다. 후속 UI/봇 경계에�
 
 기존 6인자 HoldingState 생성자도 유지하며 totalCost는 marketValue-profit으로 계산한다. 새 내부 조회 경로는 정확한 총 원가를 7번째 인자로 전달한다. record component가 늘어났으므로 향후 record pattern을 사용한다면 해당 호출부도 7개 필드로 맞춘다.
 AssetType=COMMON_STOCK/ETF, RiskLevel=DEFENSIVE/NORMAL/GROWTH. 가격·금액·수량·총 원가는 long, 변동률 계산만 double.
-최초 turn=0이며 이전 가격 없음. 미래 Market은 일반 주식→ETF 갱신을 완료하고 turn을 증가시킨 새 스냅샷을 반환해야 한다. 현재 DTO는 갱신 엔진 자체를 구현하지 않는다.
+최초 turn=0이며 이전 가격 없음. 미래 Market은 일반 주식 6종 갱신을 완료하고 turn을 증가시킨 새 스냅샷을 반환해야 한다. 현재 DTO는 갱신 엔진 자체를 구현하지 않는다.
 
 ## 시세 연결과 실패 구분
 
@@ -79,6 +79,10 @@ pom.xml 변경 없음: Java release 21 / JUnit 5.13.4 / Compiler 3.14.1 / Surefi
 실제 검증 환경은 Oracle Java 21.0.12.1 / IntelliJ Maven 3.9.9. 기존 문서의 Maven 3.9.11은 이전 검증 기준이며 이번에 그 버전으로 실행했다고 표시하지 않는다.
 
 `mvn clean verify`에서 62개 테스트 통과. 기존 48개 중 미등록 종목 기대값 한 곳을 UNKNOWN_SYMBOL로 수정했고, 오류 회귀 6개와 공통 계약 연결 8개를 추가했다.
-JAR는 기존 골격 출력을 확인한다. 보수·공격·랜덤·모멘텀 전략과 35/70턴 종료는 아직 구현·검증 전이다.
+JAR는 기존 골격 출력을 확인한다. Random·Momentum 전략과 35턴 종료는 아직 구현·검증 전이다.
 
 기존 feature/account-trading을 이 통합본으로 fast-forward 갱신하고 PR #3의 base를 main으로 맞췄다. 원본 커밋을 삭제하거나 force push하지 않았다. 기존 수정 전 검증 보고서는 5f4b58e에 대한 역사 기록이며 현재 통합 후보는 회귀 62개를 통과한 수정본이다. 최종 재검증 후 PR #3을 main에 병합했다(3aaf1a1).
+
+## 범위 축소에 따른 보존 규칙
+
+AssetType.ETF·withDays(10)·비율 계산 및 기존 단위 회귀는 호환용 보존이다. 제품은 6종목·2봇·35턴·정수/MAX만 제공한다. ETF 모델·70턴·추가 전략·비율 메뉴는 구현 목표에서 제외한다. 게임은 GameConfig와 주입 FeePolicy를 사용해 중복 계산·설정 불일치를 피한다.
