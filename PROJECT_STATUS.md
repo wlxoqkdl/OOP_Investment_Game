@@ -1,15 +1,23 @@
 # 프로젝트 진행 현황
 
-기준일: 2026-12-01. 현재 작업 브랜치: `feature/shared-contracts`.
+기준일: 2026-12-02. 통합 기준: `main`, PR #3 병합 커밋 `3aaf1a1`.
 
-## 통합 정리 완료
+## 최종 병합·재검증 완료
 
-- 최종 통합 후보: [PR #3 — 계좌·거래 수정 및 Phase 0 공통 계약 통합](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/3).
+- 2026-12-01 22:11:18 KST, [PR #3](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/3)을 main에 병합했다. 병합 커밋은 `3aaf1a18094a7effd951a43a2bee7456e38adf33`이다.
+- 검증 head `f1b657159ad8fecf3a3afd885424d11d5d69babe`를 지정해 병합했으며 원격·로컬 main 반영을 확인했다.
+- 병합 직전 Maven clean verify의 62개 테스트가 통과했고, JAR 골격 실행도 정상 종료했다.
+- 추가 고정 시드 검증: 수수료 0/10/20/500/10000bp마다 2,000회씩 총 10,000회 거래를 독립 모델과 비교했다. 현금·수량·총 원가·손익·총자산·거절 후 상태 보존이 모두 일치했다.
+- 새 병합 차단 결함은 발견하지 못했다. 시장 엔진·전략 4종·35/70턴 게임은 아래와 같이 후속 범위로 남는다.
+
+## 통합 정리 이력
+
+- 병합된 통합 PR: [PR #3 — 계좌·거래 수정 및 Phase 0 공통 계약 통합](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/3).
 - 기존 feature/account-trading을 fast-forward로 갱신했다. 현영님 원본 커밋 `5f4b58e`는 통합 이력의 조상으로 보존했으며 force push하지 않았다.
 - Phase 0·거래 수정 커밋 `112f95f`, 원본 이력 연결 커밋 `82ffa2b`, 통합 문서 정리 `10efd3c`를 반영했다.
-- PR #3의 base를 feature/project-bootstrap에서 main으로 변경하고 변경 내용·검증 결과·후속 범위를 갱신했다. GitHub에서 OPEN / MERGEABLE / CLEAN을 확인했다. main에는 아직 병합하지 않았다.
+- PR #3의 base를 feature/project-bootstrap에서 main으로 변경하고 변경 내용·검증 결과·후속 범위를 갱신했다. 병합 전 OPEN / MERGEABLE / CLEAN을 확인했고 이후 MERGED를 확인했다.
 - 이전 Gradle [PR #2](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/2)는 PR #3으로 대체되어 CLOSED 처리했다. 중복 거래 모듈을 별도로 병합하지 않는다.
-- 골격 [PR #1](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/1)은 MERGED이며 main의 PROJECT_STATUS.md는 골격 시점 문서다. 이 최신 진행 현황은 PR #3에 포함되며 main 반영은 해당 PR 병합 후 완료된다.
+- 골격 [PR #1](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/1)은 MERGED이며 골격 시점 문서는 PR #3의 최신 진행 현황과 공통 계약으로 갱신됐다.
 
 ## 이번 변경·수정 내역
 
@@ -34,11 +42,11 @@
 | 항목 | 구현·검증 상태 | 원격 반영 |
 | --- | --- | --- |
 | Java 21·Maven·Main·Game 골격 | 빌드·실행 검증 완료 | PR #1로 main 반영, fb6edd7 |
-| 현영님 계좌·거래 기반 | PR #3의 5f4b58e 코드를 재사용 | PR #3은 미병합 |
-| 원가·최대 매수량·매도 경계 오류 수정 | 현재 브랜치 구현, 기존 실패 회귀 4개 모두 통과 | 통합 후보 PR #3, main 미반영 |
-| GameConfig | 1,000만 원·5일·7턴·10bp·고정 시드, 10일 설정 지원 | 통합 후보 PR #3 |
-| 공통 시장 DTO·가격 문맥 | 방어적 복사·고정 가격 PriceSource·등록 종목 구분 | 통합 후보 PR #3 |
-| 전략 공통 타입 | TradingStrategy·TradeDecision·Action, AccountState 재사용 | 통합 후보 PR #3 |
+| 현영님 계좌·거래 기반 | PR #3의 5f4b58e 코드를 재사용 | PR #3으로 main 반영 |
+| 원가·최대 매수량·매도 경계 오류 수정 | 현재 브랜치 구현, 기존 실패 회귀 4개 모두 통과 | PR #3으로 main 반영 |
+| GameConfig | 1,000만 원·5일·7턴·10bp·고정 시드, 10일 설정 지원 | PR #3으로 main 반영 |
+| 공통 시장 DTO·가격 문맥 | 방어적 복사·고정 가격 PriceSource·등록 종목 구분 | PR #3으로 main 반영 |
+| 전략 공통 타입 | TradingStrategy·TradeDecision·Action, AccountState 재사용 | PR #3으로 main 반영 |
 | 전체 테스트 | 62개 통과, 실패·오류·생략 0 | 로컬 검증 |
 | 시장·종목·가격 모델 | 미구현 | — |
 | 전략 4종·Player·콘솔 매매·게임 루프 | 미구현 | — |
@@ -68,8 +76,7 @@ java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar
 
 ## 다음 작업
 
-1. PR #3은 통합 정리와 62개 회귀 검증을 완료한 병합 후보이며 최종 검토 후 main에 병합한다. 별도 PR로 같은 거래 모듈을 중복 병합하지 않는다.
-2. Phase 1: Market·TradableAsset·CommonStock·가격 모델·초기 6종목을 구현한다.
-3. 이후 전략 4종, Player·게임·콘솔 연결과 35턴 완주를 진행한다.
-4. 기본 게임 검증 후 일반 주식 10종+ETF 2종, 70턴을 검증한다.
-5. 양쪽 PC 실행·UML·발표 자료·정확한 발표일 및 제출 경로는 별도 확인한다.
+1. Phase 1: Market·TradableAsset·CommonStock·가격 모델·초기 6종목을 구현한다.
+2. 이후 전략 4종, Player·게임·콘솔 연결과 35턴 완주를 진행한다.
+3. 기본 게임 검증 후 일반 주식 10종+ETF 2종, 70턴을 검증한다.
+4. 양쪽 PC 실행·UML·발표 자료·정확한 발표일 및 제출 경로는 별도 확인한다.
