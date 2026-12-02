@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-Phase 0과 계좌·거래 호환 수정은 PR #3으로 main 반영했고 PR #4로 결과를 문서화했다. 62개 테스트와 독립 모델 거래 10,000회 비교를 통과했다. Phase 1 시장·가격 엔진은 전체 테스트 77개 재검증 후 PR #6으로 main에 반영했다. 전략·게임 루프는 아직 미구현이다.
+Phase 0과 계좌·거래 호환 수정은 PR #3으로 main 반영했고 PR #4로 결과를 문서화했다. 62개 테스트와 독립 모델 거래 10,000회 비교를 통과했다. Phase 1 시장·가격 엔진은 전체 테스트 77개 재검증 후 PR #6으로 main에 반영했다. Random은 기능 브랜치에서 구현했고 전체 테스트 88개가 통과했다. Momentum·참가자·게임 루프와 콘솔 코드는 미구현이다.
 
 ## 남은 Phase
 
@@ -12,7 +12,7 @@ Phase 0과 계좌·거래 호환 수정은 PR #3으로 main 반영했고 PR #4�
 | --- | --- | --- | --- |
 | 0. 기반·거래·공통 계약 | GameConfig·거래·원가·수수료·MAX·시장 DTO·전략 인터페이스 | 기존 결함 수정 및 62개 회귀 통과 | 완료·main 반영 |
 | 1. 시장·가격 | Market·종목 상태·가격 모델·일반 주식 6종 | 1원 하한·계산식·시드 재현·불변 스냅샷·거래/평가 연결 | 완료·77개 테스트 통과·PR #6 main 반영 |
-| 2. 전략 2종 | RandomStrategy·MomentumStrategy | 동일 decide(MarketSnapshot,AccountState), 서로 다른 판단·경계·HOLD·예산 준수 | 미구현 |
+| 2. 전략 2종 | RandomStrategy·MomentumStrategy | 동일 decide(MarketSnapshot,AccountState), 서로 다른 판단·경계·HOLD·예산 준수 | Random 후보 구현·88개 전체 테스트 통과, Momentum 미구현 |
 | 3. 참가자·게임·콘솔 | Player·HumanPlayer·BotPlayer·ConsoleView·GameClock·Game 조립 | 직접 수량/MAX·조회·오류 재처리·35턴·105회 행동 기회·순위 | 미구현 |
 | 4. 통합·안정화 | 회귀·시세 공정성·끝까지 실행·깨끗한 checkout 검증 | 기존 테스트 유지, 35회 가격 갱신·최종 순위·예외 처리 | 미실시 |
 | 5. 제출·설명 준비 | 실제 코드 기준 UML·README·발표 PDF·AI/기여 기록·시연 연습 | 자료/코드 일치·전원 수정/재실행 가능·교수 저장소 Fork/PR 제출 | 미완료 |
@@ -26,6 +26,8 @@ Phase 0과 계좌·거래 호환 수정은 PR #3으로 main 반영했고 PR #4�
 - ETF와 ETFPriceModel은 만들지 않는다. TradableAsset을 사용하더라도 ETF를 넣기 위해 무의미한 하위 타입을 추가하지 않는다. 실제 상속 재사용은 Player 계층에서 입증한다.
 
 ## Phase 2 세부 규칙
+
+실제 Random API·주입·테스트와 Momentum 남은 작업은 [전략 문서](STRATEGIES.md)를 따른다.
 
 - Random: BUY/SELL/HOLD 각각 1/3. 현금 최대 10% 예산 매수, 보유량 25% 올림 매도, 불가능하면 HOLD.
 - Momentum: 직전 수익률 -1% 이하 보유 종목 50% 올림 매도 우선. 매도 없으면 +1% 이상 최고 상승 종목에 현금 최대 20%, 매수 후 종목 비중 40% 이하. 최초 이전 가격 없으면 HOLD.

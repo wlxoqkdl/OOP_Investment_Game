@@ -2,6 +2,16 @@
 
 기준일: 2026-12-02. 통합 기준: `main`, 시장 엔진 PR #6 병합 커밋 `180a3dc`.
 
+## 현재 main과 Random 전략 작업
+
+- main 반영 완료: PR #1 골격, #3 거래/공통 계약, #4 병합 기록, #5 축소 범위, #6 시장 엔진(`180a3dc`), #7 콘솔 계약·담당 배정(`fa4911a`). #2는 이전 중복 PR로 CLOSED다.
+- 현영님은 main의 docs/CONSOLE_CONTRACT.md와 9절 Claude CLI 프롬프트로 독립 콘솔 작업을 시작할 수 있다. 콘솔 코드가 구현됐다는 의미는 아니다.
+- feature/random-strategy에서 RandomStrategy와 테스트 11개를 추가했다. 기존 77개를 포함해 **88개 통과**, 실패·오류·생략 0. 아직 main 병합 전이다.
+- Random은 1/3 행동 선택, 현금 10% 수수료 포함 예산, 보유량 25% 올림 매도, 불가능 시 HOLD를 구현한다. 기존 FeePolicy·거래·시장 API는 변경하지 않았다.
+- 다음 작업은 Random 후보 검토·통합 및 MomentumStrategy 구현이다. Player·Game·ConsoleView 구현과 105회 행동 완주는 아직 남아 있다.
+- API·주입·난수와 검증 기준: [전략 문서](docs/STRATEGIES.md).
+
+
 ## Phase 1 시장·가격 엔진 구현
 
 협업 후속 배정: 진태님은 핵심 전략·참가자·게임·통합, 현영님은 콘솔 입출력·콘솔 DTO·관련 테스트를 담당한다. [콘솔 계약 및 Claude CLI 프롬프트](docs/CONSOLE_CONTRACT.md)를 작성했으며 콘솔 코드 자체는 아직 미구현이다. 기존 DTO만 사용해 시장 PR #6 병합 전에도 병행 구현 가능하다.
@@ -75,9 +85,9 @@
 | GameConfig | 1,000만 원·5일·7턴·10bp·고정 시드, 10일 설정 지원 | PR #3으로 main 반영 |
 | 공통 시장 DTO·가격 문맥 | 방어적 복사·고정 가격 PriceSource·등록 종목 구분 | PR #3으로 main 반영 |
 | 전략 공통 타입 | TradingStrategy·TradeDecision·Action, AccountState 재사용 | PR #3으로 main 반영 |
-| 전체 테스트 | 77개 통과, 실패·오류·생략 0 | PR #6 병합 전 재검증 |
+| 전체 테스트 | Random 후보 88개 통과, main 시장 엔진 77개 재검증 | 기능 브랜치/기준 구분 |
 | 시장·종목·가격 모델 | Phase 1 구현·시장/가격 15개 신규 테스트 통과 | PR #6으로 main 반영 |
-| 전략 2종·Player·콘솔 매매·게임 루프 | 미구현 | — |
+| 전략·참가자·콘솔·게임 | Random 구현·11개 신규 테스트 통과, 나머지 미구현 | Random 기능 브랜치, main 미병합 |
 | 35턴·순위 | 미구현·미검증 | — |
 
 ## 공통 계약
@@ -104,7 +114,7 @@ java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar
 
 ## 다음 작업
 
-1. Phase 2 RandomStrategy 구현·테스트 후 MomentumStrategy를 구현한다. 콘솔은 현영님이 별도 병행한다.
+1. RandomStrategy 구현 후보를 검토·통합하고 MomentumStrategy를 구현한다. 콘솔은 현영님이 별도 병행한다.
 2. 이후 Random·Momentum, Player·게임·콘솔 연결과 35턴·105회 행동 기회 완주를 진행한다.
 3. 기본 게임 통합·오류 수정 후 최종 UML·README·발표 PDF·AI/기여 기록·코드 수정 시연을 준비한다.
 4. 양쪽 PC 실행·UML·발표 자료·정확한 발표일 및 제출 경로는 별도 확인한다.
