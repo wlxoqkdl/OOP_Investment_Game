@@ -1,10 +1,12 @@
 # 프로젝트 진행 현황
 
-기준일: 2026-12-02. 통합 기준: `main`, PR #3 병합 커밋 `3aaf1a1`.
+기준일: 2026-12-02. 통합 기준: `main`, 시장 엔진 PR #6 병합 커밋 `180a3dc`.
 
 ## Phase 1 시장·가격 엔진 구현
 
-작업 브랜치: `feature/market-engine`. 아래 코드는 로컬 기능 브랜치의 구현·검증 결과이며 아직 main 병합 완료로 표시하지 않는다. 이전 PR #3/#4/#5의 main 반영 상태와 구분한다.
+협업 후속 배정: 진태님은 핵심 전략·참가자·게임·통합, 현영님은 콘솔 입출력·콘솔 DTO·관련 테스트를 담당한다. [콘솔 계약 및 Claude CLI 프롬프트](docs/CONSOLE_CONTRACT.md)를 작성했으며 콘솔 코드 자체는 아직 미구현이다. 기존 DTO만 사용해 시장 PR #6 병합 전에도 병행 구현 가능하다.
+
+[PR #6](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/6)은 재검증 77개 테스트·JAR 실행 통과 후 main에 병합했다. 병합 커밋은 `180a3dc14ca1db633dec6b8c6c27d213544e7d3b`이다. 기존 PR #1/#3/#4/#5와 함께 시장 엔진도 main에 반영됐다.
 
 - TradableAsset 읽기 전용 인터페이스·CommonStock 불변 종목·PriceModel·RandomWalkPriceModel·Market·StockCatalog 추가.
 - 가상 일반 주식 6종(방어/일반/성장 각 2종), GameConfig의 하루 턴 수·시장 시드 사용, 코드순 갱신.
@@ -73,8 +75,8 @@
 | GameConfig | 1,000만 원·5일·7턴·10bp·고정 시드, 10일 설정 지원 | PR #3으로 main 반영 |
 | 공통 시장 DTO·가격 문맥 | 방어적 복사·고정 가격 PriceSource·등록 종목 구분 | PR #3으로 main 반영 |
 | 전략 공통 타입 | TradingStrategy·TradeDecision·Action, AccountState 재사용 | PR #3으로 main 반영 |
-| 전체 테스트 | 77개 통과, 실패·오류·생략 0 | Phase 1 로컬 검증 |
-| 시장·종목·가격 모델 | Phase 1 구현·시장/가격 15개 신규 테스트 통과 | feature/market-engine, main 미병합 |
+| 전체 테스트 | 77개 통과, 실패·오류·생략 0 | PR #6 병합 전 재검증 |
+| 시장·종목·가격 모델 | Phase 1 구현·시장/가격 15개 신규 테스트 통과 | PR #6으로 main 반영 |
 | 전략 2종·Player·콘솔 매매·게임 루프 | 미구현 | — |
 | 35턴·순위 | 미구현·미검증 | — |
 
@@ -102,7 +104,7 @@ java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar
 
 ## 다음 작업
 
-1. Phase 1 구현본을 검토·통합하고 Phase 2 Random·Momentum 전략을 구현한다.
+1. Phase 2 RandomStrategy 구현·테스트 후 MomentumStrategy를 구현한다. 콘솔은 현영님이 별도 병행한다.
 2. 이후 Random·Momentum, Player·게임·콘솔 연결과 35턴·105회 행동 기회 완주를 진행한다.
 3. 기본 게임 통합·오류 수정 후 최종 UML·README·발표 PDF·AI/기여 기록·코드 수정 시연을 준비한다.
 4. 양쪽 PC 실행·UML·발표 자료·정확한 발표일 및 제출 경로는 별도 확인한다.
