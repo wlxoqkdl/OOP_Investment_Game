@@ -17,6 +17,7 @@ import investment.trading.TradeResult;
 import investment.trading.TradeStatus;
 import investment.trading.Transaction;
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.Reader;
@@ -62,7 +63,17 @@ class ConsoleViewTest {
         }
 
         @Test
-        void BufferedReader는_재사용하고_입력을_메소드마다_새로_버퍼링하지_않음() {
+        void 주입한_BufferedReader를_감싸지_않고_그대로_사용() throws IOException {
+            BufferedReader shared = new BufferedReader(new StringReader("1\nnext\n"));
+            ConsoleView view = new ConsoleView(shared, new PrintWriter(out));
+
+            assertEquals(Optional.of(MenuAction.QUOTES), view.readMenu());
+            // 한 겹 더 감쌌다면 그 버퍼가 다음 줄까지 미리 읽어 가서 null이 된다.
+            assertEquals("next", shared.readLine());
+        }
+
+        @Test
+        void 연속_입력에서_메소드마다_새로_버퍼링하지_않음() {
             BufferedReader shared = new BufferedReader(new StringReader("1\nabc\nMAX\n"));
             ConsoleView view = new ConsoleView(shared, new PrintWriter(out));
 
@@ -226,19 +237,28 @@ class ConsoleViewTest {
             assertFalse(closed[1]);
         }
 
-        @Test
-        void 프롬프트를_입력_전에_flush() {
+        @ParameterizedTest
+        @CsvSource({"menu,메뉴 번호", "symbol,종목 코드", "quantity,수량을"})
+        void 프롬프트를_첫_입력_읽기_전에_flush(String method, String prompt) {
+            // BufferedWriter를 끼워 flush하지 않으면 sink에 프롬프트가 보이지 않게 한다.
             StringWriter sink = new StringWriter();
-            boolean[] promptSeenBeforeRead = {false};
-            Reader reader = new StringReader("2\n") {
+            List<Boolean> promptVisibleAtRead = new ArrayList<>();
+            Reader reader = new StringReader("1\n") {
                 @Override
                 public int read(char[] buf, int off, int len) throws IOException {
-                    promptSeenBeforeRead[0] |= sink.toString().contains("메뉴 번호");
+                    promptVisibleAtRead.add(sink.toString().contains(prompt));
                     return super.read(buf, off, len);
                 }
             };
-            new ConsoleView(reader, new PrintWriter(sink)).readMenu();
-            assertTrue(promptSeenBeforeRead[0]);
+            ConsoleView view = new ConsoleView(reader, new PrintWriter(new BufferedWriter(sink)));
+
+            switch (method) {
+                case "menu" -> view.readMenu();
+                case "symbol" -> view.readSymbol();
+                default -> view.readQuantity();
+            }
+
+            assertTrue(promptVisibleAtRead.get(0));
         }
     }
 

@@ -100,10 +100,11 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 | 입력 메소드 | 반환 | 허용 형식 |
 | --- | --- | --- |
 | `readMenu()` | `Optional<MenuAction>` | 메뉴를 출력한 뒤 앞뒤 공백을 뺀 `1`~`6` 한 글자. `1 QUOTES`, `2 ACCOUNT`, `3 HISTORY`, `4 BUY`, `5 SELL`, `6 HOLD` |
-| `readSymbol()` | `Optional<String>` | 앞뒤 공백을 뺀 비어 있지 않은 문자열을 `Locale.ROOT` 대문자로 변환. 미등록 종목은 `TradeService`가 `UNKNOWN_SYMBOL`로 거절 |
+| `readSymbol()` | `Optional<String>` | 앞뒤 공백을 뺀 비어 있지 않은 문자열을 `Locale.ROOT` 대문자로 변환. 종목 등록 여부는 판단하지 않음. 판정은 위 **직접 수량**(`TradeService.execute`)·**MAX**(게임 쪽 선확인) 규칙을 따름 |
 | `readQuantity()` | `Optional<QuantityInput>` | ASCII 숫자만으로 된 1 이상 `long`(선행 0 허용)은 `EXACT`. 대소문자 무관 `MAX`는 `Kind.MAX`, `quantity=0` |
 
 - 각 입력 메소드는 프롬프트를 출력·flush한 뒤 한 줄을 읽습니다. 형식이 틀리면 `[오류]` 안내 후 같은 메소드에서 다시 읽습니다. 빈 줄도 형식 오류이며 EOF가 아닙니다.
+- 앞뒤 공백은 `String.strip()`으로 제거합니다. 전각 공백(U+3000) 같은 유니코드 공백도 제거되며, 계약 문서의 `trim` 표현보다 넓은 범위입니다.
 - **EOF** · `readLine()`이 `null`일 때만 즉시 `Optional.empty()`를 반환합니다. 기본값(HOLD·0·빈 종목)으로 바꾸지 않습니다. 매수·매도 도중 EOF가 나오면 게임은 주문 없이 '입력 종료'를 한 번 알리고 끝냅니다.
 - **읽기 오류** · `IOException`은 `UncheckedIOException`으로 전달하며 EOF로 처리하지 않습니다.
 - `QuantityInput`의 `MAX`는 '최대 수량 선택'이지 0주 주문이 아닙니다. 실제 수량은 게임이 `TradeService.maxBuyQuantity()` 또는 보유량으로 정합니다. 부호·소수점·쉼표·%·`long` 초과는 재입력합니다.
