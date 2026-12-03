@@ -20,6 +20,7 @@
 | src/main/java/investment/ui/QuantityInput.java | 최현영, 정수/MAX 선택 값 |
 | src/main/java/investment/ui/RankingEntry.java | 최현영, 최종 표시용 값 |
 | src/test/java/investment/ui/*Test.java | 최현영, 스트림 주입 단위 테스트 |
+| docs/CODE_GUIDE.md의 콘솔 절 | 최현영, 실제 UI 메소드·입출력·예외/EOF와 테스트 설명 추가 |
 
 Main·Game·game/config/market/player/strategy/trading·pom.xml은 이 작업에서 변경하지 않는다. 핵심 로직 호출은 추후 진태님이 연결한다. 콘솔 확인을 이유로 MainTest나 기존 테스트의 기대값을 변경하지 않는다.
 테스트와 PR 설명에 실행·AI 활용 근거를 남긴다. 진태님이 최종 통합 후 프로젝트 진행 문서를 갱신한다.
@@ -181,6 +182,7 @@ Claude CLI를 평소 방법대로 실행한 뒤 **아래 텍스트 전체를 대
 먼저 다음을 읽으세요.
 1. 전달받은 CONSOLE_CONTRACT.md (저장소에 있으면 docs/CONSOLE_CONTRACT.md)
 2. docs/SCOPE.md, docs/SHARED_CONTRACTS.md, CONTRIBUTING.md
+   docs/CODE_GUIDE.md도 읽고 실제 UI 구현에 맞춰 콘솔 설명을 추가하세요.
 3. 실제 MarketSnapshot·QuoteSnapshot·AccountState·HoldingState·Transaction·TradeResult
 4. pom.xml과 기존 테스트 패턴
 
@@ -194,6 +196,7 @@ Claude CLI를 평소 방법대로 실행한 뒤 **아래 텍스트 전체를 대
 - src/main/java/investment/ui/QuantityInput.java
 - src/main/java/investment/ui/RankingEntry.java
 - src/test/java/investment/ui/*Test.java
+- docs/CODE_GUIDE.md의 콘솔 관련 설명
 
 위 파일만 구현/수정하세요. 핵심 game/market/trading/config/player/strategy,
 Main, pom.xml, 기존 테스트는 수정하지 마세요. 계약 변경이 꼭 필요하면

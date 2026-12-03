@@ -79,7 +79,7 @@ pom.xml 변경 없음: Java release 21 / JUnit 5.13.4 / Compiler 3.14.1 / Surefi
 실제 검증 환경은 Oracle Java 21.0.12.1 / IntelliJ Maven 3.9.9. 기존 문서의 Maven 3.9.11은 이전 검증 기준이며 이번에 그 버전으로 실행했다고 표시하지 않는다.
 
 `mvn clean verify`에서 62개 테스트 통과. 기존 48개 중 미등록 종목 기대값 한 곳을 UNKNOWN_SYMBOL로 수정했고, 오류 회귀 6개와 공통 계약 연결 8개를 추가했다.
-JAR는 기존 골격 출력을 확인한다. Random·Momentum 전략과 35턴 종료는 아직 구현·검증 전이다.
+위 62개는 거래·공통 타입 단계의 검증 기록이다. 현재 Random은 main 반영, Momentum은 PR #9 구현 후보이며 전체 후보 검증은 108개다. JAR는 골격 출력이고 실제 35턴 게임은 미구현이다. 코드 이해·호출 흐름·미구현 경계는 [CODE_GUIDE](CODE_GUIDE.md), 진행 상태는 PROJECT_STATUS를 따른다.
 
 기존 feature/account-trading을 이 통합본으로 fast-forward 갱신하고 PR #3의 base를 main으로 맞췄다. 원본 커밋을 삭제하거나 force push하지 않았다. 기존 수정 전 검증 보고서는 5f4b58e에 대한 역사 기록이며 현재 통합 후보는 회귀 62개를 통과한 수정본이다. 최종 재검증 후 PR #3을 main에 병합했다(3aaf1a1).
 
