@@ -1,6 +1,6 @@
 # 현영님 콘솔 작업 계약·Claude CLI 전달 프롬프트
 
-2026-12-02에 작성한 계약입니다. 최현영이 [PR #13](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/13)에서 콘솔 API를 구현했습니다. 게임 실행 경로 연결은 후속 작업입니다.
+2026-12-02에 작성한 계약입니다. 최현영이 [PR #13](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/13)에서 콘솔 API를 구현했습니다. 현재 게임 연결과 검증 상태는 [PROJECT_STATUS](../PROJECT_STATUS.md)에 기록합니다.
 범위와 협업 규칙은 [README](../README.md), 계좌·거래 타입은 [코드 가이드](CODE_GUIDE.md), 현재 통합 상태는 [PROJECT_STATUS](../PROJECT_STATUS.md)를 따른다.
 
 ## 1. 역할과 병행 작업
@@ -11,7 +11,7 @@
 - 화면 문구·공백·구분선은 현영님이 정할 수 있다. 메뉴 번호·메소드·자료형·EOF 의미는 이 계약을 유지한다.
 - 계약 변경이 필요하면 실제 코드와 충돌하는 지점·대안을 PR에 기록하고 진태님과 먼저 맞춘다. 임의로 핵심 API를 변경하거나 다른 DTO를 중복 생성하지 않는다.
 
-## 2. 수정 파일 소유권
+## 2. 초기 콘솔 구현 PR의 파일 소유권
 
 | 파일 | 담당·규칙 |
 | --- | --- |
@@ -100,7 +100,7 @@ public void showError(String message);
 - readMenu: 앞뒤 공백 제거 후 정확히 1~6만 허용한다. 0·7·문자·빈 줄은 재입력한다.
 - readSymbol은 String.strip()으로 앞뒤 공백을 제거하고 Locale.ROOT 기준 대문자로 반환한다. 빈 줄이면 재입력한다. 종목 존재 여부 확인은 직접 수량 주문에서 TradeService가, MAX 선택에서 게임이 담당한다.
 - readQuantity: 위 QuantityInput 규칙대로 반환한다. 현재가·잔액·보유량을 받거나 주문을 생성하지 않는다.
-- 각 입력 메소드에서 EOF를 만나면 즉시 Optional.empty(). Game은 '입력 종료'를 한 번 알리고 정상 종료하도록 후속 구현한다. 매수 도중 EOF라도 주문 실행·계좌 변경 없이 종료한다.
+- 각 입력 메소드에서 EOF를 만나면 즉시 Optional.empty()를 반환한다. Game이 미완성 주문과 현재 턴을 중단하고, Main이 '입력이 종료되었습니다.'를 한 번 알린다.
 
 ## 5. 출력 데이터와 금지 계산
 
@@ -124,14 +124,14 @@ public void showError(String message);
 
 ## 6. 연결 흐름 — 진태님 책임
 
-1. Game/HumanPlayer가 view.readMenu() 호출.
-2. QUOTES/ACCOUNT/HISTORY면 현재 스냅샷·기록을 출력하고 같은 턴에서 다시 메뉴 선택.
-3. BUY/SELL이면 readSymbol()·readQuantity() 호출. 중간 EOF는 실행 없이 종료.
-4. EXACT면 입력 수량을 사용하고, 미등록 종목은 TradeService.execute()가 UNKNOWN_SYMBOL로 거절한다. MAX면 게임이 턴 스냅샷에서 등록 여부를 먼저 확인한다. 매수 MAX는 주입 FeePolicy 기반 TradeService.maxBuyQuantity()를, 매도 MAX는 현재 보유량을 사용한다. 종목이 미등록이거나 결과가 0이면 안내 후 재선택하며 주문은 만들지 않는다.
-5. Order/TradeDecision 생성, 기존 거래 실행, showTradeResult 호출. 실제 체결 성공 또는 HOLD일 때만 행동 소모.
-6. 같은 턴 3명이 끝나면 가격 갱신 한 번, 다음 턴에는 새 스냅샷/서비스로 진행.
+1. Main이 ConsoleView와 ConsoleDecisionSource를 조립해 Game.standard()를 호출한다. Game은 턴 시작마다 GameClock을 전달하고 Main은 view.showTurn()으로 표시한다.
+2. HumanPlayer가 턴 시세·계좌·거래 기록을 ConsoleDecisionSource에 전달한다. QUOTES/ACCOUNT/HISTORY는 데이터를 표시하고 같은 턴에서 메뉴를 다시 선택한다.
+3. BUY/SELL이면 ConsoleDecisionSource가 view.readSymbol()과 view.readQuantity()를 호출한다. 메뉴·종목·수량 중간 EOF는 주문 없이 종료한다.
+4. EXACT면 입력 수량을 사용하고, 미등록 종목은 TradeService.execute()가 UNKNOWN_SYMBOL로 거절한다. MAX면 HumanPlayer.Turn.maxQuantity()가 턴 스냅샷에서 등록 여부를 먼저 확인한다. 매수 MAX는 주입 FeePolicy 기반 TradeService.maxBuyQuantity()를, 매도 MAX는 현재 보유량을 사용한다. 종목이 미등록이거나 결과가 0이면 안내 후 다시 메뉴를 표시한다.
+5. ConsoleDecisionSource가 TradeDecision을 반환하면 Game이 주문을 실행하고 HumanPlayer가 showTradeResult() 호출을 연결한다. 사람은 체결 성공 또는 HOLD로 행동을 마치고, 거래 거절이면 다시 입력한다.
+6. 같은 턴에 세 참가자가 끝나면 시장이 가격을 한 번 갱신한다. 마지막 갱신 후 Game이 정렬한 순위를 Main이 RankingEntry로 변환해 전달한다.
 
-이 흐름을 현영님이 ConsoleView 안에 구현하지 않는다. Player·Game이 아직 없어도 UI 테스트를 독립 실행할 수 있어야 한다.
+ConsoleView는 스트림을 주입해 입력·출력을 독립 테스트할 수 있다. 게임 연결 검증은 MainTest와 GameTest에서 수행한다.
 
 ## 7. 최소 테스트·완료 기준
 
