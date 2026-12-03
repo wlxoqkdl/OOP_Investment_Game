@@ -1,7 +1,7 @@
 # 현영님 콘솔 작업 계약·Claude CLI 전달 프롬프트
 
 작성일: 2026-12-02. 상태: 구현 전 계약. 이 문서의 메소드는 앞으로 현영님이 구현할 API이며 이미 존재한다고 가정하지 않는다.
-범위는 [SCOPE.md](SCOPE.md), 계좌·거래 타입은 [SHARED_CONTRACTS.md](SHARED_CONTRACTS.md)를 따른다.
+범위와 협업 규칙은 [README](../README.md), 계좌·거래 타입은 [코드 가이드](CODE_GUIDE.md), 현재 통합 상태는 [PROJECT_STATUS](../PROJECT_STATUS.md)를 따른다.
 
 ## 1. 역할과 병행 작업
 
@@ -20,6 +20,7 @@
 | src/main/java/investment/ui/QuantityInput.java | 최현영, 정수/MAX 선택 값 |
 | src/main/java/investment/ui/RankingEntry.java | 최현영, 최종 표시용 값 |
 | src/test/java/investment/ui/*Test.java | 최현영, 스트림 주입 단위 테스트 |
+| docs/CODE_GUIDE.md의 콘솔 설명 | 최현영, 구현된 메소드·입출력·EOF 규약 갱신 |
 
 Main·Game·game/config/market/player/strategy/trading·pom.xml은 이 작업에서 변경하지 않는다. 핵심 로직 호출은 추후 진태님이 연결한다. 콘솔 확인을 이유로 MainTest나 기존 테스트의 기대값을 변경하지 않는다.
 테스트와 PR 설명에 실행·AI 활용 근거를 남긴다. 진태님이 최종 통합 후 프로젝트 진행 문서를 갱신한다.
@@ -166,7 +167,7 @@ git merge --ff-only origin/main
 git switch -c feature/console-view
 ```
 
-main에 이 문서가 아직 없으면 전달받은 Markdown 파일을 읽는다. main의 기존 DTO만으로 시작 가능하며 진태님 전략·게임 구현을 기다릴 필요가 없다. 이미 같은 브랜치가 있거나 로컬 변경·분기 때문에 명령이 실패하면 기존 작업을 보존하고 상태를 먼저 확인한다.
+기존 DTO만으로 콘솔을 독립 구현할 수 있다. 이미 같은 브랜치가 있거나 로컬 변경·분기 때문에 명령이 실패하면 기존 작업을 보존하고 상태를 먼저 확인한다.
 
 Claude CLI를 평소 방법대로 실행한 뒤 **아래 텍스트 전체를 대화 입력에 붙여 넣는다.** 특정 Claude CLI 플래그·설치 방식에 의존하지 않는 작업 프롬프트다. 문서를 첨부하거나 실제 저장 경로를 함께 전달한다.
 
@@ -180,7 +181,7 @@ Claude CLI를 평소 방법대로 실행한 뒤 **아래 텍스트 전체를 대
 
 먼저 다음을 읽으세요.
 1. 전달받은 CONSOLE_CONTRACT.md (저장소에 있으면 docs/CONSOLE_CONTRACT.md)
-2. docs/SCOPE.md, docs/SHARED_CONTRACTS.md, CONTRIBUTING.md
+2. README.md, PROJECT_STATUS.md, docs/CODE_GUIDE.md
 3. 실제 MarketSnapshot·QuoteSnapshot·AccountState·HoldingState·Transaction·TradeResult
 4. pom.xml과 기존 테스트 패턴
 
@@ -194,6 +195,7 @@ Claude CLI를 평소 방법대로 실행한 뒤 **아래 텍스트 전체를 대
 - src/main/java/investment/ui/QuantityInput.java
 - src/main/java/investment/ui/RankingEntry.java
 - src/test/java/investment/ui/*Test.java
+- docs/CODE_GUIDE.md의 콘솔 관련 설명
 
 위 파일만 구현/수정하세요. 핵심 game/market/trading/config/player/strategy,
 Main, pom.xml, 기존 테스트는 수정하지 마세요. 계약 변경이 꼭 필요하면
