@@ -1,6 +1,6 @@
 # 코드 가이드
 
-소스 기준은 Momentum이 반영된 `main`입니다. 구현·병합 상태와 검증 시점은 [PROJECT_STATUS](../PROJECT_STATUS.md)에 기록합니다.
+소스 기준은 Momentum이 반영된 `main`과 콘솔 입출력 PR #13입니다. 구현·병합 상태와 검증 시점은 [PROJECT_STATUS](../PROJECT_STATUS.md)에 기록합니다.
 
 ## 1. 어디서 시작할까
 
@@ -13,6 +13,7 @@
 | `investment.trading` | 계좌, 매매 검증과 체결, 수수료, 보유 원가와 기록 |
 | `investment.strategy` | 같은 조회 데이터로 각 봇이 판단을 내리는 규칙 |
 | `investment.game` | 현재 실행 골격. 참가자·턴·결산 연결은 기능 브랜치에서 작업 |
+| `investment.ui` | `ConsoleView`가 메뉴·종목·수량 입력 형식 검증과 화면 출력을 담당. 게임 연결 전 |
 
 ```mermaid
 classDiagram
@@ -92,6 +93,38 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 
 세 참가자가 턴을 마친 뒤 시장을 한 번 갱신합니다. 결산은 마지막 갱신 시세로 계좌를 다시 평가하고 총자산 내림차순·동점 ID 오름차순으로 정렬합니다. `Player` 계층과 `GameClock`을 포함한 별도 기능 브랜치의 구현·검증은 [PROJECT_STATUS](../PROJECT_STATUS.md)에서 확인합니다.
 
+### 콘솔 입출력 (`investment.ui`)
+
+`ConsoleView(Reader, PrintWriter)`는 주입받은 스트림만 사용하고 닫지 않습니다. `Reader`가 `BufferedReader`면 그대로, 아니면 한 번만 감싸서 모든 입력 메소드가 같은 버퍼를 씁니다. 콘솔은 형식 검증과 표시만 하며 종목 존재 여부, MAX 수량, 거래 실행, 턴 진행, 순위 정렬을 판단하지 않습니다. 아직 `Main`·`Game`에 연결되지 않았습니다. [ConsoleView](../src/main/java/investment/ui/ConsoleView.java)
+
+| 입력 메소드 | 반환 | 허용 형식 |
+| --- | --- | --- |
+| `readMenu()` | `Optional<MenuAction>` | 메뉴를 출력한 뒤 앞뒤 공백을 뺀 `1`~`6` 한 글자. `1 QUOTES`, `2 ACCOUNT`, `3 HISTORY`, `4 BUY`, `5 SELL`, `6 HOLD` |
+| `readSymbol()` | `Optional<String>` | 앞뒤 공백을 뺀 비어 있지 않은 문자열을 `Locale.ROOT` 대문자로 변환. 종목 등록 여부는 판단하지 않음. 판정은 위 **직접 수량**(`TradeService.execute`)·**MAX**(게임 쪽 선확인) 규칙을 따름 |
+| `readQuantity()` | `Optional<QuantityInput>` | ASCII 숫자만으로 된 1 이상 `long`(선행 0 허용)은 `EXACT`. 대소문자 무관 `MAX`는 `Kind.MAX`, `quantity=0` |
+
+- 각 입력 메소드는 프롬프트를 출력·flush한 뒤 한 줄을 읽습니다. 형식이 틀리면 `[오류]` 안내 후 같은 메소드에서 다시 읽습니다. 빈 줄도 형식 오류이며 EOF가 아닙니다.
+- 앞뒤 공백은 `String.strip()`으로 제거합니다. 전각 공백(U+3000)도 제거 대상에 포함합니다.
+- **EOF** · `readLine()`이 `null`일 때만 즉시 `Optional.empty()`를 반환합니다. 기본값(HOLD·0·빈 종목)으로 바꾸지 않습니다. 매수·매도 도중 EOF가 나오면 게임은 주문 없이 '입력 종료'를 한 번 알리고 끝냅니다.
+- **읽기 오류** · `IOException`은 `UncheckedIOException`으로 전달하며 EOF로 처리하지 않습니다.
+- **출력 오류** · 출력 메소드와 입력 프롬프트는 `PrintWriter.checkError()`로 flush와 실패 확인을 함께 수행합니다. 실패하면 `UncheckedIOException`을 전달합니다. 프롬프트의 출력 실패는 입력을 읽기 전에 전달합니다. `PrintWriter`는 원래 예외를 노출하지 않으므로 출력 실패를 알리는 `IOException`을 원인으로 사용합니다.
+- `QuantityInput`의 `MAX`는 '최대 수량 선택'이지 0주 주문이 아닙니다. 실제 수량은 게임이 `TradeService.maxBuyQuantity()` 또는 보유량으로 정합니다. 부호·소수점·쉼표·%·`long` 초과는 재입력합니다.
+
+| 출력 메소드 | 표시 내용 |
+| --- | --- |
+| `showTurn(day, turnInDay, turnsPerDay)` | `n일차 t/T턴`. 1부터 시작하며 범위 밖 값은 `IllegalArgumentException` |
+| `showMarket(MarketSnapshot)` | 코드순으로 코드·현재가·직전가·변동률·위험군. 직전가가 없으면 `-` |
+| `showAccount(AccountState)` | 현금·평가액·총자산과 코드순 보유 종목의 수량·평균단가·매입원가·현재가·평가액·평가손익 |
+| `showTransactions(List<Transaction>)` | 전달 순서대로 매수/매도·코드·수량·체결가·수수료 |
+| `showTradeResult(TradeResult)` | 체결은 `[체결] message`, 거절은 `[거절: STATUS] message` |
+| `showRanking(List<RankingEntry>)` | 전달 순서대로 `n위 이름 (ID) 총자산`. 재정렬하지 않음 |
+| `showMessage` / `showError` | 일반 안내 / `[오류]` 접두 안내 |
+
+- 금액은 `10,000원`, 손익은 `+3,000원`·`-5,000원`, 변동률은 `+1.00%` 형식입니다. 환경 locale과 무관하게 `Locale.ROOT`로 고정합니다. 변동률은 `(현재가 / 직전가 - 1) × 100`인 표시 전용 계산이며, 손익·총자산·수수료·원가는 전달된 값을 그대로 씁니다.
+- 빈 보유·거래·순위 목록은 안내 문구를 출력합니다. 입력 목록은 바꾸지 않고, 보유 종목 정렬은 복사본에서 합니다.
+- `null` 인자나 `null` 원소는 출력 전에 `NullPointerException`으로 거절합니다. 잔액 부족 같은 거래 실패와 구분합니다.
+- `RankingEntry(playerId, playerName, totalAssets)`는 ID·이름의 null/공백과 음수 총자산을 거절하는 표시용 값입니다.
+
 ## 6. 발표에서 설명할 코드와 테스트
 
 - **은닉성** · `Account`의 현금·보유분·기록과 조회 복사본을 따라갑니다. 부분 매도 시 표시 평균가로 원가를 복원하지 않는 이유를 설명할 수 있습니다.
@@ -105,4 +138,5 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 | 총 원가·수수료 올림·MAX | [HoldingTest](../src/test/java/investment/trading/HoldingTest.java), [FeePolicyTest](../src/test/java/investment/trading/FeePolicyTest.java) |
 | 고정 시세·시장 재현과 상태 보존 | [SharedContractsTest](../src/test/java/investment/SharedContractsTest.java), [MarketTest](../src/test/java/investment/market/MarketTest.java) |
 | 두 봇의 조건·예산·비중·35회 연계 | [RandomStrategyTest](../src/test/java/investment/strategy/RandomStrategyTest.java), [MomentumStrategyTest](../src/test/java/investment/strategy/MomentumStrategyTest.java) |
+| 콘솔 입력 형식·재입력·EOF·읽기 및 출력 오류·출력 불변 | [ConsoleViewTest](../src/test/java/investment/ui/ConsoleViewTest.java), [QuantityInputTest](../src/test/java/investment/ui/QuantityInputTest.java) |
 | 현재 실제 진입점 | [MainTest](../src/test/java/investment/MainTest.java) |

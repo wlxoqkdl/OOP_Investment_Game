@@ -1,6 +1,6 @@
 # 현영님 콘솔 작업 계약·Claude CLI 전달 프롬프트
 
-작성일: 2026-12-02. 상태: 구현 전 계약. 이 문서의 메소드는 앞으로 현영님이 구현할 API이며 이미 존재한다고 가정하지 않는다.
+2026-12-02에 작성한 계약입니다. 최현영이 [PR #13](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/13)에서 콘솔 API를 구현했습니다. 게임 실행 경로 연결은 후속 작업입니다.
 범위와 협업 규칙은 [README](../README.md), 계좌·거래 타입은 [코드 가이드](CODE_GUIDE.md), 현재 통합 상태는 [PROJECT_STATUS](../PROJECT_STATUS.md)를 따른다.
 
 ## 1. 역할과 병행 작업
@@ -91,14 +91,14 @@ public void showError(String message);
 - 각 입력 메소드는 프롬프트를 출력·flush한 뒤 한 줄을 읽는다. readMenu는 메뉴도 함께 출력한다.
 - 형식이 잘못된 줄은 안내하고 해당 메소드에서 반복 입력한다. 유효한 값 또는 EOF가 나올 때만 반환한다.
 - 줄의 내용이 빈 문자열인 것과 Reader.readLine()의 null을 구분한다. null만 EOF이며 Optional.empty()를 반환한다. EOF를 HOLD·0·빈 종목으로 변환하지 않는다.
-- IO 실패는 UncheckedIOException 등으로 전달한다. 실제 읽기 오류를 EOF로 속이거나 무한 재시도하지 않는다. 모든 RuntimeException을 포괄적으로 삼키지 않는다.
+- 읽기와 출력 실패는 UncheckedIOException으로 전달한다. 출력에서는 PrintWriter.checkError()로 flush와 오류 확인을 함께 수행한다. 프롬프트 출력이 실패하면 입력을 읽기 전에 예외를 전달한다. EOF는 읽기 실패와 구분한다.
 - 주입받은 입력·출력은 닫지 않는다. System.exit(), 프로세스 종료, Reader.ready()를 이용한 EOF 추정, Scanner의 토큰/줄 혼용을 사용하지 않는다.
 - 생성자 null 인자는 즉시 거절한다. 출력·입력 테스트는 StringReader/StringWriter로 수행한다.
 
 ### 입력별 세부 동작
 
 - readMenu: 앞뒤 공백 제거 후 정확히 1~6만 허용한다. 0·7·문자·빈 줄은 재입력한다.
-- readSymbol: trim 후 Locale.ROOT 기준 대문자로 반환한다. 빈 줄은 재입력한다. 종목 존재 여부는 판단하지 않는다. UNKNOWN_SYMBOL 판정은 기존 TradeService가 담당한다.
+- readSymbol은 String.strip()으로 앞뒤 공백을 제거하고 Locale.ROOT 기준 대문자로 반환한다. 빈 줄이면 재입력한다. 종목 존재 여부 확인은 직접 수량 주문에서 TradeService가, MAX 선택에서 게임이 담당한다.
 - readQuantity: 위 QuantityInput 규칙대로 반환한다. 현재가·잔액·보유량을 받거나 주문을 생성하지 않는다.
 - 각 입력 메소드에서 EOF를 만나면 즉시 Optional.empty(). Game은 '입력 종료'를 한 번 알리고 정상 종료하도록 후속 구현한다. 매수 도중 EOF라도 주문 실행·계좌 변경 없이 종료한다.
 
@@ -127,7 +127,7 @@ public void showError(String message);
 1. Game/HumanPlayer가 view.readMenu() 호출.
 2. QUOTES/ACCOUNT/HISTORY면 현재 스냅샷·기록을 출력하고 같은 턴에서 다시 메뉴 선택.
 3. BUY/SELL이면 readSymbol()·readQuantity() 호출. 중간 EOF는 실행 없이 종료.
-4. EXACT면 수량 사용, MAX면 공통 거래 계산으로 결정한다. 매수는 주입 FeePolicy 기반 TradeService.maxBuyQuantity(), 매도는 현재 보유량. 결과 0은 Order를 만들지 않고 안내 후 재선택.
+4. EXACT면 입력 수량을 사용하고, 미등록 종목은 TradeService.execute()가 UNKNOWN_SYMBOL로 거절한다. MAX면 게임이 턴 스냅샷에서 등록 여부를 먼저 확인한다. 매수 MAX는 주입 FeePolicy 기반 TradeService.maxBuyQuantity()를, 매도 MAX는 현재 보유량을 사용한다. 종목이 미등록이거나 결과가 0이면 안내 후 재선택하며 주문은 만들지 않는다.
 5. Order/TradeDecision 생성, 기존 거래 실행, showTradeResult 호출. 실제 체결 성공 또는 HOLD일 때만 행동 소모.
 6. 같은 턴 3명이 끝나면 가격 갱신 한 번, 다음 턴에는 새 스냅샷/서비스로 진행.
 
@@ -145,6 +145,7 @@ public void showError(String message);
 | 0·음수·+기호·문자·소수·쉼표·%·long 초과→정상 입력 | 형식 오류 후 재입력 |
 | 세 입력 메소드의 즉시 EOF·오류 뒤 EOF | Optional.empty(), 빠른 종료 |
 | Reader가 IOException 발생 | EOF로 위장하지 않고 예외 전달 |
+| Writer의 쓰기 또는 flush 실패 | UncheckedIOException 전달. 프롬프트 출력 실패 시 입력을 읽기 전에 중단 |
 | 출력 데이터·빈 목록·최초 이전 가격 없음 | 필수 값 표시, 입력 데이터 불변 |
 | 순위 목록이 미리 정렬돼 전달됨 | 순서를 그대로 표시, UI에서 동점 규칙 재계산 안 함 |
 | 주입된 스트림 수명 | UI가 임의로 close하지 않음 |
@@ -204,12 +205,13 @@ Main, pom.xml, 기존 테스트는 수정하지 마세요. 계약 변경이 꼭 
 공개 API는 전달 문서의 4절을 정확히 따르세요.
 ConsoleView(Reader, PrintWriter)를 사용하고 입력은 Optional로 EOF를 전달하세요.
 readMenu()는 QUOTES/ACCOUNT/HISTORY/BUY/SELL/HOLD를 1~6에 대응합니다.
-readSymbol()은 trim + Locale.ROOT 대문자 변환, 존재 여부 판정은 하지 않습니다.
+readSymbol()은 String.strip()으로 앞뒤 공백을 제거하고 Locale.ROOT 대문자로 변환합니다.
+종목 존재 확인은 직접 수량 주문에서 TradeService가, MAX 선택에서 게임이 담당합니다.
 readQuantity()는 양의 long 정수 또는 MAX 선택을 QuantityInput으로 반환합니다.
 MAX는 Kind.MAX, quantity=0이며 실제 주문 0주가 아닙니다.
 입력 형식 오류는 안내 후 같은 입력을 반복하되, EOF는 즉시 Optional.empty()입니다.
-IOException을 EOF로 위장하거나 모든 RuntimeException을 삼키지 마세요.
-주입받은 스트림은 닫지 않고, 프롬프트는 flush하세요.
+읽기와 출력 실패는 UncheckedIOException으로 전달하세요. EOF는 읽기 실패와 구분하세요.
+주입받은 스트림은 닫지 말고, PrintWriter.checkError()로 프롬프트를 flush하고 입력 전에 출력 오류를 확인하세요.
 
 출력은 기존 불변 DTO와 전달된 값을 사용하세요.
 직전 가격 없음·빈 보유/거래/순위 목록을 정상 처리하세요.
@@ -248,4 +250,4 @@ IntelliJ에 설정된 Maven 경로를 확인하세요. 실행하지 않은 테�
 ## 10. 전달·통합 확인
 
 현영님은 이 계약 기준의 콘솔 구현·테스트를 PR로 전달하고, 진태님은 실제 타입/메소드/EOF 규칙과 Game 호출부를 대조한다. 화면 문구 변경만으로 핵심 로직을 바꾸지 않는다.
-서로 다른 AI가 같은 ConsoleView/공통 DTO를 동시에 만들지 않도록 소유권을 지킨다. 이 문서 작성은 현영님 구현·검토·테스트 완료를 의미하지 않는다.
+서로 다른 AI가 같은 ConsoleView/공통 DTO를 동시에 만들지 않도록 소유권을 지킨다. 실제 구현·검증·병합 상태는 [PROJECT_STATUS](../PROJECT_STATUS.md)에 기록한다.
