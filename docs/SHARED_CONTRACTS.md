@@ -7,7 +7,7 @@
 
 - 작업 브랜치: feature/shared-contracts, 기반 main의 골격 병합 커밋 fb6edd7.
 - 계좌·거래 코드와 기존 테스트는 현영님 PR #3의 5f4b58e에서 가져와 수정했다. 통합 과정에서 원본 커밋을 조상으로 보존했다. PR #3을 통해 main에 병합했다(3aaf1a1).
-- GameConfig, 시장·가격 계산 입력 DTO, 전략 공통 타입을 추가했다. Market·가격 모델은 Phase 1 PR #6으로 main에 반영했다. Random 전략은 후속 기능 브랜치에서 구현했고 Momentum·Player·턴 엔진·콘솔 주문 메뉴는 미구현이다.
+- GameConfig, 시장·가격 계산 입력 DTO, 전략 공통 타입을 추가했다. Market·가격 모델은 Phase 1 PR #6으로 main에 반영했다. Random 전략은 PR #8로 main에 반영했고 Momentum은 후속 기능 브랜치에서 구현했다. Player·턴 엔진·콘솔 주문 메뉴는 미구현이다.
 - 현재 Main은 기존 골격 실행을 유지한다. 게임 일수·수수료 설정은 공통 타입과 연결 테스트에서 검증했으며 아직 35턴 게임 루프는 없다.
 
 ## 유지한 공개 계약
