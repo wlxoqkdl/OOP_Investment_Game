@@ -1,6 +1,6 @@
 # 코드 가이드
 
-소스 기준은 Momentum이 반영된 `main`입니다. 구현·병합 상태와 검증 시점은 [PROJECT_STATUS](../PROJECT_STATUS.md)에 기록합니다.
+소스 기준은 Momentum이 반영된 `main`과 콘솔 입출력 PR #13입니다. 구현·병합 상태와 검증 시점은 [PROJECT_STATUS](../PROJECT_STATUS.md)에 기록합니다.
 
 ## 1. 어디서 시작할까
 
@@ -104,9 +104,10 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 | `readQuantity()` | `Optional<QuantityInput>` | ASCII 숫자만으로 된 1 이상 `long`(선행 0 허용)은 `EXACT`. 대소문자 무관 `MAX`는 `Kind.MAX`, `quantity=0` |
 
 - 각 입력 메소드는 프롬프트를 출력·flush한 뒤 한 줄을 읽습니다. 형식이 틀리면 `[오류]` 안내 후 같은 메소드에서 다시 읽습니다. 빈 줄도 형식 오류이며 EOF가 아닙니다.
-- 앞뒤 공백은 `String.strip()`으로 제거합니다. 전각 공백(U+3000) 같은 유니코드 공백도 제거되며, 계약 문서의 `trim` 표현보다 넓은 범위입니다.
+- 앞뒤 공백은 `String.strip()`으로 제거합니다. 전각 공백(U+3000)도 제거 대상에 포함합니다.
 - **EOF** · `readLine()`이 `null`일 때만 즉시 `Optional.empty()`를 반환합니다. 기본값(HOLD·0·빈 종목)으로 바꾸지 않습니다. 매수·매도 도중 EOF가 나오면 게임은 주문 없이 '입력 종료'를 한 번 알리고 끝냅니다.
 - **읽기 오류** · `IOException`은 `UncheckedIOException`으로 전달하며 EOF로 처리하지 않습니다.
+- **출력 오류** · 출력 메소드와 입력 프롬프트는 `PrintWriter.checkError()`로 flush와 실패 확인을 함께 수행합니다. 실패하면 `UncheckedIOException`을 전달합니다. 프롬프트의 출력 실패는 입력을 읽기 전에 전달합니다. `PrintWriter`는 원래 예외를 노출하지 않으므로 출력 실패를 알리는 `IOException`을 원인으로 사용합니다.
 - `QuantityInput`의 `MAX`는 '최대 수량 선택'이지 0주 주문이 아닙니다. 실제 수량은 게임이 `TradeService.maxBuyQuantity()` 또는 보유량으로 정합니다. 부호·소수점·쉼표·%·`long` 초과는 재입력합니다.
 
 | 출력 메소드 | 표시 내용 |
@@ -137,5 +138,5 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 | 총 원가·수수료 올림·MAX | [HoldingTest](../src/test/java/investment/trading/HoldingTest.java), [FeePolicyTest](../src/test/java/investment/trading/FeePolicyTest.java) |
 | 고정 시세·시장 재현과 상태 보존 | [SharedContractsTest](../src/test/java/investment/SharedContractsTest.java), [MarketTest](../src/test/java/investment/market/MarketTest.java) |
 | 두 봇의 조건·예산·비중·35회 연계 | [RandomStrategyTest](../src/test/java/investment/strategy/RandomStrategyTest.java), [MomentumStrategyTest](../src/test/java/investment/strategy/MomentumStrategyTest.java) |
-| 콘솔 입력 형식·재입력·EOF·읽기 오류·출력 불변 | [ConsoleViewTest](../src/test/java/investment/ui/ConsoleViewTest.java), [QuantityInputTest](../src/test/java/investment/ui/QuantityInputTest.java) |
+| 콘솔 입력 형식·재입력·EOF·읽기 및 출력 오류·출력 불변 | [ConsoleViewTest](../src/test/java/investment/ui/ConsoleViewTest.java), [QuantityInputTest](../src/test/java/investment/ui/QuantityInputTest.java) |
 | 현재 실제 진입점 | [MainTest](../src/test/java/investment/MainTest.java) |

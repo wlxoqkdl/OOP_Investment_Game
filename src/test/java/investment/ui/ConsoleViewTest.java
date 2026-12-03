@@ -210,6 +210,47 @@ class ConsoleViewTest {
             assertEquals("disk gone", e.getCause().getMessage());
         }
 
+        @ParameterizedTest
+        @CsvSource({"menu,write", "menu,flush", "symbol,write", "symbol,flush",
+                "quantity,write", "quantity,flush", "ranking,write", "ranking,flush"})
+        void 출력_실패를_전달하고_입력을_읽지_않음(String method, String failureStage) {
+            Writer failingOutput = new Writer() {
+                @Override
+                public void write(char[] chars, int start, int length) throws IOException {
+                    if (failureStage.equals("write")) {
+                        throw new IOException("write failed");
+                    }
+                }
+
+                @Override
+                public void flush() throws IOException {
+                    if (failureStage.equals("flush")) {
+                        throw new IOException("flush failed");
+                    }
+                }
+
+                @Override
+                public void close() {}
+            };
+            Reader unreadable = new StringReader("6\n") {
+                @Override
+                public int read(char[] chars, int start, int length) {
+                    throw new AssertionError("출력 실패 후 입력을 읽었습니다");
+                }
+            };
+            ConsoleView view = new ConsoleView(unreadable, new PrintWriter(failingOutput));
+
+            assertThrows(UncheckedIOException.class, () -> {
+                switch (method) {
+                    case "menu" -> view.readMenu();
+                    case "symbol" -> view.readSymbol();
+                    case "quantity" -> view.readQuantity();
+                    case "ranking" -> view.showRanking(List.of(new RankingEntry("human", "플레이어", 10_000_000)));
+                    default -> throw new AssertionError(method);
+                }
+            });
+        }
+
         @Test
         void 주입된_스트림을_닫지_않음() {
             boolean[] closed = {false, false};

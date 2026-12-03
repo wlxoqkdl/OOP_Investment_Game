@@ -24,7 +24,7 @@ import java.util.Optional;
  * 콘솔 입출력. 형식 검증과 표시만 담당하며 거래·턴·MAX 수량·순위를 판단하지 않는다.
  *
  * <p>입력 메소드는 형식이 잘못된 줄이면 안내 후 다시 읽고, EOF(readLine()이 null)이면
- * 즉시 {@link Optional#empty()}를 반환한다. 읽기 오류는 {@link UncheckedIOException}으로 전달한다.
+ * 즉시 {@link Optional#empty()}를 반환한다. 읽기와 출력 오류는 {@link UncheckedIOException}으로 전달한다.
  * 주입받은 Reader·PrintWriter는 닫지 않는다.
  */
 public class ConsoleView {
@@ -114,7 +114,7 @@ public class ConsoleView {
         }
         output.println(LINE);
         output.println("[" + day + "일차 " + turnInDay + "/" + turnsPerDay + "턴]");
-        output.flush();
+        flushOutput();
     }
 
     public void showMarket(MarketSnapshot market) {
@@ -130,7 +130,7 @@ public class ConsoleView {
             output.println(quote.code() + " | " + won(quote.currentPrice()) + " | " + previous
                     + " | " + change + " | " + riskLabel(quote.riskLevel()));
         }
-        output.flush();
+        flushOutput();
     }
 
     public void showAccount(AccountState account) {
@@ -151,7 +151,7 @@ public class ConsoleView {
                         + " | " + won(h.marketValue()) + " | " + signedWon(h.profit()));
             }
         }
-        output.flush();
+        flushOutput();
     }
 
     public void showTransactions(List<Transaction> transactions) {
@@ -166,7 +166,7 @@ public class ConsoleView {
             output.println(index++ + ". " + typeLabel(t.type()) + " " + t.code() + " " + shares(t.quantity())
                     + " @ " + won(t.price()) + " (수수료 " + won(t.fee()) + ")");
         }
-        output.flush();
+        flushOutput();
     }
 
     public void showTradeResult(TradeResult result) {
@@ -176,7 +176,7 @@ public class ConsoleView {
         } else {
             output.println("[거절: " + result.status() + "] " + result.message());
         }
-        output.flush();
+        flushOutput();
     }
 
     public void showRanking(List<RankingEntry> ranking) {
@@ -191,19 +191,19 @@ public class ConsoleView {
             output.println(rank++ + "위 " + entry.playerName() + " (" + entry.playerId() + ") "
                     + won(entry.totalAssets()));
         }
-        output.flush();
+        flushOutput();
     }
 
     public void showMessage(String message) {
         Objects.requireNonNull(message, "message");
         output.println(message);
-        output.flush();
+        flushOutput();
     }
 
     public void showError(String message) {
         Objects.requireNonNull(message, "message");
         output.println("[오류] " + message);
-        output.flush();
+        flushOutput();
     }
 
     // ---------------------------------------------------------------- 내부
@@ -211,11 +211,18 @@ public class ConsoleView {
     /** 프롬프트를 출력·flush하고 한 줄을 읽는다. EOF면 비어 있다. */
     private Optional<String> prompt(String text) {
         output.print(text);
-        output.flush();
+        flushOutput();
         try {
             return Optional.ofNullable(input.readLine());
         } catch (IOException e) {
             throw new UncheckedIOException("콘솔 입력을 읽지 못했습니다", e);
+        }
+    }
+
+    private void flushOutput() {
+        // checkError는 출력도 flush하며, PrintWriter는 원래 IOException을 제공하지 않는다.
+        if (output.checkError()) {
+            throw new UncheckedIOException(new IOException("콘솔 출력에 실패했습니다"));
         }
     }
 
