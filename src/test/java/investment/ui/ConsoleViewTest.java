@@ -93,12 +93,11 @@ class ConsoleViewTest {
         }
 
         @Test
-        void 메뉴와_프롬프트를_출력() {
+        void 메뉴는_한_줄로_출력하고_프롬프트를_표시() {
             view("1\n").readMenu();
             String text = out.toString();
-            for (MenuAction action : MenuAction.values()) {
-                assertTrue(text.contains(action.number() + ". " + action.label()));
-            }
+            assertTrue(text.contains("[메뉴] 1 시세 조회 | 2 자산 조회 | 3 거래 내역 | 4 매수 | 5 매도 | 6 관망"), text);
+            assertEquals(1, text.lines().filter(line -> line.startsWith("[메뉴]")).count());
             assertTrue(text.contains("메뉴 번호"));
         }
 

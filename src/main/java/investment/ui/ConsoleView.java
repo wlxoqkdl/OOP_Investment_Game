@@ -45,9 +45,12 @@ public class ConsoleView {
 
     public Optional<MenuAction> readMenu() {
         output.println(LINE);
+        // 조회·재입력마다 다시 출력되므로 화면이 길어지지 않게 한 줄로 표시한다.
+        StringBuilder menu = new StringBuilder("[메뉴]");
         for (MenuAction action : MenuAction.values()) {
-            output.println(action.number() + ". " + action.label());
+            menu.append(action.number() == 1 ? " " : " | ").append(action.number()).append(' ').append(action.label());
         }
+        output.println(menu);
         while (true) {
             Optional<String> line = prompt("메뉴 번호를 입력하세요 (1-6): ");
             if (line.isEmpty()) {
