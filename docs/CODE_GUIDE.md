@@ -4,7 +4,7 @@
 
 ## 1. 어디서 시작할까
 
-`Main.main()`은 표준 입출력을 `Reader`·`PrintWriter`로 준비하고 `Main.run(Reader, PrintWriter)`를 호출합니다. 터미널의 문자 인코딩을 사용하며, 터미널 정보가 없으면 UTF-8을 사용합니다. `run()`은 `ConsoleView`와 `ConsoleDecisionSource`를 구성하고 기본 설정의 게임을 시작합니다. [Main](../src/main/java/investment/Main.java)
+`Main.main()`은 표준 입출력을 `Reader`·`PrintWriter`로 준비하고 `Main.run(Reader, PrintWriter)`를 호출합니다. 출력은 JVM이 표준 출력에 맞춰 정한 `stdout.encoding`(`System.out.charset()`)을 사용합니다. 콘솔이면 콘솔 코드 페이지이므로, 입력을 파일로 리다이렉트해 `System.console()`이 없더라도 Windows CP949 콘솔에서 한글이 깨지지 않습니다. 입력은 터미널의 문자 인코딩을 사용하며, 터미널 정보가 없으면 UTF-8을 사용합니다. `run()`은 `ConsoleView`와 `ConsoleDecisionSource`를 구성하고 기본 설정의 게임을 시작합니다. [Main](../src/main/java/investment/Main.java)
 
 | 패키지 | 담당 |
 | --- | --- |
