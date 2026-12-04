@@ -366,6 +366,49 @@ class ConsoleViewTest {
         }
 
         @Test
+        void 자산_요약은_한_줄에_전달값과_코드순_보유를_표시() {
+            List<HoldingState> holdings = new ArrayList<>(List.of(
+                    new HoldingState("NOR01", 3, 30_000, 31_000, 93_000, 3_000, 90_000),
+                    new HoldingState("DEF01", 1_000, 10_000, 9_500, 9_500_000, -500_000, 10_000_000)));
+            AccountState account = new AccountState(1_000, holdings, 9_593_000, 9_594_000);
+            List<HoldingState> before = List.copyOf(account.holdings());
+
+            view("").showStatus(account);
+
+            assertEquals("[내 자산] 현금 1,000원 · 평가액 9,593,000원 · 총자산 9,594,000원 · 보유 DEF01 1,000주, NOR01 3주",
+                    out.toString().strip());
+            assertEquals(before, account.holdings());
+        }
+
+        @Test
+        void 자산_요약의_보유_없음() {
+            view("").showStatus(new AccountState(10_000_000, List.of(), 0, 10_000_000));
+            assertTrue(out.toString().contains("총자산 10,000,000원 · 보유 없음"));
+        }
+
+        @Test
+        void 주문_정보는_매수_최대_수량과_매도_보유_수량을_표시() {
+            ConsoleView view = view("");
+            view.showOrderGuide(OrderType.BUY, "DEF01", 10_000, 999);
+            view.showOrderGuide(OrderType.SELL, "GRO01", 50_000, 0);
+            String text = out.toString();
+
+            assertTrue(text.contains("[주문 정보] DEF01 현재가 10,000원 · 최대 매수 가능 999주"));
+            assertTrue(text.contains("[주문 정보] GRO01 현재가 50,000원 · 보유 0주"));
+        }
+
+        @Test
+        void 주문_정보의_잘못된_값은_출력_없이_거절() {
+            ConsoleView view = view("");
+            assertThrows(NullPointerException.class, () -> view.showStatus(null));
+            assertThrows(NullPointerException.class, () -> view.showOrderGuide(null, "DEF01", 1, 0));
+            assertThrows(NullPointerException.class, () -> view.showOrderGuide(OrderType.BUY, null, 1, 0));
+            assertThrows(IllegalArgumentException.class, () -> view.showOrderGuide(OrderType.BUY, "DEF01", 0, 0));
+            assertThrows(IllegalArgumentException.class, () -> view.showOrderGuide(OrderType.SELL, "DEF01", 1, -1));
+            assertEquals("", out.toString());
+        }
+
+        @Test
         void 거래_내역은_전달_순서대로_표시하고_목록을_바꾸지_않음() {
             List<Transaction> transactions = new ArrayList<>(List.of(
                     new Transaction(OrderType.SELL, "NOR01", 2, 31_000, 62),

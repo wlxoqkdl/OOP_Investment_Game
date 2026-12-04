@@ -1,0 +1,89 @@
+package investment;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.PrintWriter;
+import java.io.StringReader;
+import java.io.StringWriter;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+
+/** 턴 시작 시 시세·자산 요약과 수량 입력 전 주문 정보 안내를 실제 게임 흐름에서 확인한다. */
+class ConsoleTurnSummaryTest {
+
+    @Test
+    void 턴마다_시세와_자산_요약을_메뉴_전에_한_번만_자동_표시() {
+        String output = run("""
+                1
+                9
+                4
+                NOPE9
+                1
+                4
+                DEF01
+                1
+                6
+                """);
+
+        int second = output.indexOf("[1일차 2/7턴]");
+        int third = output.indexOf("[1일차 3/7턴]");
+        assertTrue(second > 0 && third > second, output);
+
+        // 1턴: 조회·잘못된 입력·주문 거절로 메뉴를 여러 번 다시 열어도 요약은 한 번
+        String first = output.substring(0, second);
+        assertEquals(1, count(first, "[내 자산]"));
+        assertEquals(2, count(first, "[시세]")); // 자동 표시 + 메뉴 1 조회
+        assertTrue(first.indexOf("[내 자산]") < first.indexOf("메뉴 번호"));
+        assertTrue(first.contains("[내 자산] 현금 10,000,000원 · 평가액 0원 · 총자산 10,000,000원 · 보유 없음"));
+
+        // 2턴: 직전 턴 체결이 반영되고, 가격 갱신 후 직전가·변동률이 자동으로 보인다
+        String secondTurn = output.substring(second, third);
+        assertEquals(1, count(secondTurn, "[내 자산]"));
+        assertTrue(secondTurn.contains("[내 자산] 현금 9,989,990원"), secondTurn);
+        assertTrue(secondTurn.contains("· 보유 DEF01 1주"), secondTurn);
+        assertTrue(Pattern.compile("DEF01 \\| [\\d,]+원 \\| 10,000원 \\| [+-]\\d+\\.\\d{2}%").matcher(secondTurn).find(),
+                secondTurn);
+        assertTrue(secondTurn.indexOf("[내 자산]") < secondTurn.indexOf("메뉴 번호"));
+    }
+
+    @Test
+    void 매수_수량_입력_전에_현재가와_최대_매수_가능_수량을_안내() {
+        String output = run("4\nDEF01\n");
+
+        int guide = output.indexOf("[주문 정보] DEF01 현재가 10,000원 · 최대 매수 가능 999주");
+        assertTrue(guide > 0, output);
+        assertTrue(guide < output.indexOf("수량을 입력하세요"));
+        assertFalse(output.contains("[체결]"));
+    }
+
+    @Test
+    void 매도_수량_입력_전에_보유_수량을_안내() {
+        String output = run("5\ndef01\n");
+
+        assertTrue(output.contains("[주문 정보] DEF01 현재가 10,000원 · 보유 0주"), output);
+    }
+
+    @Test
+    void 미등록_종목은_주문_정보_없이_기존_판정을_따름() {
+        String output = run("4\nNOPE9\n1\n");
+
+        assertFalse(output.contains("[주문 정보]"), output);
+        assertTrue(output.contains("[거절: UNKNOWN_SYMBOL] 등록되지 않은 종목: NOPE9"));
+    }
+
+    private static int count(String text, String part) {
+        int n = 0;
+        for (int i = text.indexOf(part); i >= 0; i = text.indexOf(part, i + part.length())) {
+            n++;
+        }
+        return n;
+    }
+
+    private static String run(String input) {
+        var output = new StringWriter();
+        Main.run(new StringReader(input), new PrintWriter(output));
+        return output.toString();
+    }
+}

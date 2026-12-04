@@ -78,6 +78,8 @@ public java.util.Optional<QuantityInput> readQuantity();
 public void showTurn(int day, int turnInDay, int turnsPerDay);
 public void showMarket(investment.market.MarketSnapshot market);
 public void showAccount(investment.trading.AccountState account);
+public void showStatus(investment.trading.AccountState account);
+public void showOrderGuide(investment.trading.OrderType type, String code, long currentPrice, long maxQuantity);
 public void showTransactions(java.util.List<investment.trading.Transaction> transactions);
 public void showTradeResult(investment.trading.TradeResult result);
 public void showRanking(java.util.List<RankingEntry> ranking);
@@ -109,6 +111,8 @@ public void showError(String message);
 | showTurn | 1부터 시작하는 day·turnInDay, 하루 turnsPerDay. 범위 밖 값은 호출 오류로 거절 |
 | showMarket | 코드·현재가·직전 가격·변동률·위험군. 종목 코드순. 이전 가격 없으면 '-' 등으로 표시 |
 | showAccount | cash·marketValue·totalAssets 및 보유 code·quantity·averagePrice·totalCost·currentPrice·marketValue·profit |
+| showStatus | 턴 시작 시 한 줄 요약: cash·marketValue·totalAssets와 보유 code·quantity(코드순). 값은 전달된 스냅샷 그대로 |
+| showOrderGuide | 수량 입력 전 안내: 코드·현재가와 매수 MAX 가능 수량 또는 매도 보유 수량. 수량은 게임이 `Turn.maxQuantity()`로 계산해 전달하며 콘솔은 계산하지 않음 |
 | showTransactions | 전달된 체결 순서 그대로 매수/매도·코드·수량·가격·수수료. 실패 주문을 기록에 임의 추가하지 않음 |
 | showTradeResult | result.message()와 필요 시 status. 체결·거절 결과를 새로 판정하지 않음 |
 | showRanking | 전달된 순서대로 순위·ID/이름·totalAssets |

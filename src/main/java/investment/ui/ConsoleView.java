@@ -154,6 +154,47 @@ public class ConsoleView {
         flushOutput();
     }
 
+    /** 턴 시작 시 한 줄 자산 요약. 값은 전달된 스냅샷을 그대로 표시하며 다시 계산하지 않는다. */
+    public void showStatus(AccountState account) {
+        Objects.requireNonNull(account, "account");
+        String held;
+        if (account.holdings().isEmpty()) {
+            held = "없음";
+        } else {
+            List<HoldingState> holdings = new ArrayList<>(account.holdings());
+            holdings.sort(Comparator.comparing(HoldingState::code));
+            StringBuilder sb = new StringBuilder();
+            for (HoldingState h : holdings) {
+                if (!sb.isEmpty()) {
+                    sb.append(", ");
+                }
+                sb.append(h.code()).append(' ').append(shares(h.quantity()));
+            }
+            held = sb.toString();
+        }
+        output.println("[내 자산] 현금 " + won(account.cash()) + " · 평가액 " + won(account.marketValue())
+                + " · 총자산 " + won(account.totalAssets()) + " · 보유 " + held);
+        flushOutput();
+    }
+
+    /**
+     * 수량 입력 전 주문 기준 안내. 매수는 MAX로 살 수 있는 수량, 매도는 보유 수량을 표시한다.
+     * 수량은 호출자(게임)가 계산해 전달하며 콘솔은 계산하지 않는다.
+     */
+    public void showOrderGuide(OrderType type, String code, long currentPrice, long maxQuantity) {
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(code, "code");
+        if (currentPrice <= 0 || maxQuantity < 0) {
+            throw new IllegalArgumentException(
+                    "잘못된 주문 안내 값: currentPrice=" + currentPrice + ", maxQuantity=" + maxQuantity);
+        }
+        String limit = type == OrderType.BUY
+                ? "최대 매수 가능 " + shares(maxQuantity)
+                : "보유 " + shares(maxQuantity);
+        output.println("[주문 정보] " + code + " 현재가 " + won(currentPrice) + " · " + limit);
+        flushOutput();
+    }
+
     public void showTransactions(List<Transaction> transactions) {
         Objects.requireNonNull(transactions, "transactions");
         List<Transaction> copy = List.copyOf(transactions); // null 원소를 출력 전에 거절한다
