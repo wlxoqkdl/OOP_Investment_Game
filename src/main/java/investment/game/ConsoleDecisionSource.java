@@ -16,6 +16,8 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
     private final ConsoleView view;
     /** 시세·자산 요약을 마지막으로 자동 표시한 시장 턴. 같은 턴의 재입력에서는 다시 표시하지 않는다. */
     private int summarizedTurn = -1;
+    /** 화면을 지운 뒤에도 보이도록 다음 턴 요약에서 한 번 다시 보여 줄 직전 체결 메시지. */
+    private String lastFill;
 
     public ConsoleDecisionSource(ConsoleView view) {
         this.view = Objects.requireNonNull(view, "view");
@@ -25,6 +27,10 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
     public Optional<TradeDecision> decide(HumanPlayer.Turn turn) {
         if (turn.market().turn() != summarizedTurn) {
             summarizedTurn = turn.market().turn();
+            if (lastFill != null) {
+                view.showMessage("[지난 턴] " + lastFill);
+                lastFill = null;
+            }
             view.showMarket(turn.market());
             view.showStatus(turn.account());
         }
@@ -73,6 +79,9 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
     @Override
     public void showTradeResult(TradeResult result) {
         view.showTradeResult(result);
+        if (result.isFilled()) {
+            lastFill = result.message();
+        }
     }
 
     /** 등록 종목이면 현재가와 MAX 기준 수량을 안내한다. 미등록 종목은 안내 없이 기존 판정 규칙을 따른다. */

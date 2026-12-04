@@ -73,6 +73,38 @@ class ConsoleTurnSummaryTest {
         assertTrue(output.contains("[거절: UNKNOWN_SYMBOL] 등록되지 않은 종목: NOPE9"));
     }
 
+    @Test
+    void 화면_지우기는_각_턴_헤더_직전에_한_번씩_호출() {
+        var output = new StringWriter();
+        Main.run(new StringReader("6\n6\n"), new PrintWriter(output), () -> output.write("<CLEAR>"));
+        String text = output.toString();
+
+        assertEquals(3, count(text, "<CLEAR>")); // 1·2턴 관망 후 3턴에서 EOF
+        assertTrue(text.contains("<CLEAR>----------------------------------------"), text);
+        assertTrue(text.indexOf("<CLEAR>") > text.indexOf("OOP 모의투자 게임"));
+        assertTrue(text.lastIndexOf("<CLEAR>") < text.indexOf("[1일차 3/7턴]"));
+    }
+
+    @Test
+    void 체결_결과는_화면을_지운_다음_턴_요약에서_한_번_다시_표시() {
+        String output = run("4\nDEF01\n1\n6\n6\n");
+
+        int second = output.indexOf("[1일차 2/7턴]");
+        int third = output.indexOf("[1일차 3/7턴]");
+        String secondTurn = output.substring(second, third);
+        assertTrue(secondTurn.contains("[지난 턴] DEF01 1주 매수 완료 (수수료 10원)"), secondTurn);
+        assertTrue(secondTurn.indexOf("[지난 턴]") < secondTurn.indexOf("[내 자산]"));
+        assertEquals(1, count(output, "[지난 턴]")); // 관망한 턴 다음에는 표시하지 않음
+    }
+
+    @Test
+    void 거절된_주문은_지난_턴_결과로_다시_표시하지_않음() {
+        String output = run("5\nDEF01\n1\n6\n6\n");
+
+        assertTrue(output.contains("[거절: INSUFFICIENT_SHARES]"));
+        assertFalse(output.contains("[지난 턴]"), output);
+    }
+
     private static int count(String text, String part) {
         int n = 0;
         for (int i = text.indexOf(part); i >= 0; i = text.indexOf(part, i + part.length())) {
