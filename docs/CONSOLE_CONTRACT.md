@@ -101,7 +101,7 @@ public void showError(String message);
 ### 입력별 세부 동작
 
 - readMenu: 앞뒤 공백 제거 후 정확히 1~6만 허용한다. 0·7·문자·빈 줄은 재입력한다.
-- readSymbol은 String.strip()으로 앞뒤 공백을 제거하고 Locale.ROOT 기준 대문자로 반환한다. 이름 표(코드 → 회사 이름)를 받은 경우 회사 이름 입력(공백 무시)은 해당 코드로 바꿔 반환한다. 빈 줄이면 재입력한다. 종목 존재 여부 확인은 직접 수량 주문에서 TradeService가, MAX 선택에서 게임이 담당한다.
+- `readSymbol()`은 `String.strip()`으로 앞뒤 공백을 제거한다. 회사 이름 표가 있으면 입력과 이름에서 스페이스를 빼고 비교해 일치하는 종목 코드를 반환한다. 일치하는 이름이 없으면 입력을 `Locale.ROOT` 기준 대문자로 바꿔 반환한다. 빈 줄이면 재입력한다. 종목 존재 여부 확인은 직접 수량 주문에서 TradeService가, MAX 선택에서 게임이 담당한다.
 - readQuantity: 위 QuantityInput 규칙대로 반환한다. 현재가·잔액·보유량을 받거나 주문을 생성하지 않는다.
 - 각 입력 메소드에서 EOF를 만나면 즉시 Optional.empty()를 반환한다. Game이 미완성 주문과 현재 턴을 중단하고, Main이 '입력이 종료되었습니다.'를 한 번 알린다.
 
@@ -110,17 +110,17 @@ public void showError(String message);
 | 메소드 | 표시할 값·규칙 |
 | --- | --- |
 | showTurn | 1부터 시작하는 day·turnInDay, 하루 turnsPerDay. 범위 밖 값은 호출 오류로 거절 |
-| showMarket | 코드(이름 표가 있으면 회사 이름 포함)·현재가·직전 가격·변동률·위험군. 종목 코드순. 이전 가격 없으면 '-' 등으로 표시 |
-| showAccount | cash·marketValue·totalAssets 및 보유 code·quantity·averagePrice·totalCost·currentPrice·marketValue·profit |
-| showStatus | 턴 시작 시 한 줄 요약: cash·marketValue·totalAssets와 보유 code·quantity(코드순). 값은 전달된 스냅샷 그대로 |
-| showOrderGuide | 수량 입력 전 안내: 코드·현재가와 매수 MAX 가능 수량 또는 매도 보유 수량. 수량은 게임이 `Turn.maxQuantity()`로 계산해 전달하며 콘솔은 계산하지 않음 |
-| showTransactions | 전달된 체결 순서 그대로 매수/매도·코드·수량·가격·수수료. 실패 주문을 기록에 임의 추가하지 않음 |
+| showMarket | 종목 표시명·현재가·직전 가격·변동률·위험군. 종목 코드순. 이전 가격 없으면 '-' 등으로 표시 |
+| showAccount | cash·marketValue·totalAssets 및 보유 종목 표시명·quantity·averagePrice·totalCost·currentPrice·marketValue·profit |
+| showStatus | 턴 시작 시 한 줄 요약: cash·marketValue·totalAssets와 보유 종목 표시명·quantity(코드순). 값은 전달된 스냅샷 그대로 |
+| showOrderGuide | 수량 입력 전 안내: 종목 표시명·현재가와 매수 MAX 가능 수량 또는 매도 보유 수량. 수량은 게임이 `Turn.maxQuantity()`로 계산해 전달하며 콘솔은 계산하지 않음 |
+| showTransactions | 전달된 체결 순서 그대로 매수/매도·종목 표시명·수량·가격·수수료. 실패 주문을 기록에 임의 추가하지 않음 |
 | showTradeResult | result.message()와 필요 시 status. 체결·거절 결과를 새로 판정하지 않음 |
 | showRanking | 전달된 순서대로 순위·ID/이름·totalAssets |
 | showMessage/showError | 일반 안내·오류 안내. 오류 문자열을 보고 재입력 흐름을 결정하지 않음 |
 
 - 기존 record 필드명은 실제 코드 그대로 사용한다. AccountState(cash, holdings, marketValue, totalAssets), HoldingState(code, quantity, averagePrice, currentPrice, marketValue, profit, totalCost), Transaction(type, code, quantity, price, fee).
-- QuoteSnapshot은 code/currentPrice/previousPrice/assetType/riskLevel을 제공한다. 이름 필드는 없으므로 코드만 출력한다. 이름을 얻으려고 Market 원본을 UI에 주입하지 않는다.
+- `QuoteSnapshot`은 종목 코드와 시세를 제공한다. `Main`은 `StockCatalog`의 회사 이름을 코드별 표로 만들어 `ConsoleView`에 넘긴다. 종목 표시명은 표에 이름이 있으면 `DEF01 한빛생활`, 없으면 `DEF01`이다. 두 인자 생성자를 쓰면 종목 코드만 표시한다. `showTradeResult()`는 전달받은 결과 문구를 그대로 사용한다.
 - 표시용 가격 변동률은 이전 가격이 있을 때 `(currentPrice / (double) previousPrice - 1) * 100`으로 산출할 수 있다. 이는 표시 계산이며 전략 판단·가격 갱신에 사용하지 않는다.
 - 원 단위·수량은 long 그대로 표시한다. 천 단위 구분·증감 부호·한글 문구는 허용하되 환경 locale에 따라 테스트가 흔들리지 않게 명시한다.
 - 손익·총자산·수수료·원가·가능 수량을 다시 계산하지 않는다. Transaction.amount()/cashChange()처럼 기존 도메인 메소드로 제공되는 값을 표시하는 것은 가능하다.
@@ -145,6 +145,7 @@ ConsoleView는 스트림을 주입해 입력·출력을 독립 테스트할 수 
 | 메뉴 1~6 | 각각 올바른 MenuAction |
 | 잘못된 메뉴→정상 입력 | 오류 안내 후 정상 값 반환, 무한 루프 없음 |
 | 종목 앞뒤 공백·소문자 | 대문자 코드 반환. 존재 여부는 임의 판정하지 않음 |
+| 회사 이름 입력 (`한 빛 생활`) | 이름 표에 있는 경우 `DEF01` 반환 |
 | 정수 1·Long.MAX_VALUE·선행 0 | EXACT 정상 반환 |
 | MAX/mAx | Kind.MAX·quantity=0 |
 | 0·음수·+기호·문자·소수·쉼표·%·long 초과→정상 입력 | 형식 오류 후 재입력 |
