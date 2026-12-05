@@ -70,6 +70,7 @@ public record RankingEntry(String playerId, String playerName, long totalAssets)
 
 ```java
 public ConsoleView(java.io.Reader input, java.io.PrintWriter output);
+public ConsoleView(java.io.Reader input, java.io.PrintWriter output, java.util.Map<String, String> names);
 
 public java.util.Optional<MenuAction> readMenu();
 public java.util.Optional<String> readSymbol();
@@ -100,7 +101,7 @@ public void showError(String message);
 ### 입력별 세부 동작
 
 - readMenu: 앞뒤 공백 제거 후 정확히 1~6만 허용한다. 0·7·문자·빈 줄은 재입력한다.
-- readSymbol은 String.strip()으로 앞뒤 공백을 제거하고 Locale.ROOT 기준 대문자로 반환한다. 빈 줄이면 재입력한다. 종목 존재 여부 확인은 직접 수량 주문에서 TradeService가, MAX 선택에서 게임이 담당한다.
+- readSymbol은 String.strip()으로 앞뒤 공백을 제거하고 Locale.ROOT 기준 대문자로 반환한다. 이름 표(코드 → 회사 이름)를 받은 경우 회사 이름 입력(공백 무시)은 해당 코드로 바꿔 반환한다. 빈 줄이면 재입력한다. 종목 존재 여부 확인은 직접 수량 주문에서 TradeService가, MAX 선택에서 게임이 담당한다.
 - readQuantity: 위 QuantityInput 규칙대로 반환한다. 현재가·잔액·보유량을 받거나 주문을 생성하지 않는다.
 - 각 입력 메소드에서 EOF를 만나면 즉시 Optional.empty()를 반환한다. Game이 미완성 주문과 현재 턴을 중단하고, Main이 '입력이 종료되었습니다.'를 한 번 알린다.
 
@@ -109,7 +110,7 @@ public void showError(String message);
 | 메소드 | 표시할 값·규칙 |
 | --- | --- |
 | showTurn | 1부터 시작하는 day·turnInDay, 하루 turnsPerDay. 범위 밖 값은 호출 오류로 거절 |
-| showMarket | 코드·현재가·직전 가격·변동률·위험군. 종목 코드순. 이전 가격 없으면 '-' 등으로 표시 |
+| showMarket | 코드(이름 표가 있으면 회사 이름 포함)·현재가·직전 가격·변동률·위험군. 종목 코드순. 이전 가격 없으면 '-' 등으로 표시 |
 | showAccount | cash·marketValue·totalAssets 및 보유 code·quantity·averagePrice·totalCost·currentPrice·marketValue·profit |
 | showStatus | 턴 시작 시 한 줄 요약: cash·marketValue·totalAssets와 보유 code·quantity(코드순). 값은 전달된 스냅샷 그대로 |
 | showOrderGuide | 수량 입력 전 안내: 코드·현재가와 매수 MAX 가능 수량 또는 매도 보유 수량. 수량은 게임이 `Turn.maxQuantity()`로 계산해 전달하며 콘솔은 계산하지 않음 |

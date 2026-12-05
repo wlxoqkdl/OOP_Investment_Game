@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -29,21 +30,37 @@ import java.util.Optional;
  */
 public class ConsoleView {
 
+    /** 메뉴 앞 구분선. */
     private static final String LINE = "----------------------------------------";
+    /** 턴 머리글을 감싸는 굵은 구분선. 턴이 바뀌는 지점을 메뉴 구분선과 구별한다. */
+    private static final String TURN_LINE = "========================================";
+    /** 입력을 기다리는 프롬프트 앞 표시. */
+    private static final String PROMPT_MARK = "▶ ";
 
     private final BufferedReader input;
     private final PrintWriter output;
+    /** 종목 코드 → 회사 이름. 표시와 이름 입력에만 쓰며 비어 있으면 코드만 표시한다. */
+    private final Map<String, String> names;
 
     public ConsoleView(Reader input, PrintWriter output) {
+        this(input, output, Map.of());
+    }
+
+    /**
+     * names는 종목 코드 → 회사 이름. 화면에 코드와 이름을 함께 표시하고, 종목 입력에서 이름도 받는다.
+     */
+    public ConsoleView(Reader input, PrintWriter output, Map<String, String> names) {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(output, "output");
         this.input = input instanceof BufferedReader buffered ? buffered : new BufferedReader(input);
         this.output = output;
+        this.names = Map.copyOf(names);
     }
 
     // ---------------------------------------------------------------- 입력
 
     public Optional<MenuAction> readMenu() {
+        output.println();
         output.println(LINE);
         // 조회·재입력마다 다시 출력되므로 화면이 길어지지 않게 한 줄로 표시한다.
         StringBuilder menu = new StringBuilder("[메뉴]");
@@ -66,13 +83,13 @@ public class ConsoleView {
 
     public Optional<String> readSymbol() {
         while (true) {
-            Optional<String> line = prompt("종목 코드를 입력하세요: ");
+            Optional<String> line = prompt(names.isEmpty() ? "종목 코드를 입력하세요: " : "종목 코드 또는 회사 이름을 입력하세요: ");
             if (line.isEmpty()) {
                 return Optional.empty();
             }
             String symbol = line.get().strip();
             if (!symbol.isEmpty()) {
-                return Optional.of(symbol.toUpperCase(Locale.ROOT));
+                return Optional.of(codeOf(symbol));
             }
             showError("종목 코드를 입력하세요.");
         }
@@ -115,22 +132,24 @@ public class ConsoleView {
             throw new IllegalArgumentException(
                     "잘못된 턴 정보: day=" + day + ", turnInDay=" + turnInDay + ", turnsPerDay=" + turnsPerDay);
         }
-        output.println(LINE);
+        output.println();
+        output.println(TURN_LINE);
         output.println("[" + day + "일차 " + turnInDay + "/" + turnsPerDay + "턴]");
+        output.println(TURN_LINE);
         flushOutput();
     }
 
     public void showMarket(MarketSnapshot market) {
         Objects.requireNonNull(market, "market");
-        output.println("[시세]");
-        output.println("코드 | 현재가 | 직전가 | 변동률 | 위험군");
+        section("[시세]");
+        output.println("종목 | 현재가 | 직전가 | 변동률 | 위험군");
         // MarketSnapshot이 코드순 정렬을 보장한다.
         for (QuoteSnapshot quote : market.quotes().values()) {
             String previous = quote.previousPrice().isPresent()
                     ? won(quote.previousPrice().getAsLong()) : "-";
             String change = quote.previousPrice().isPresent()
                     ? changeRate(quote.currentPrice(), quote.previousPrice().getAsLong()) : "-";
-            output.println(quote.code() + " | " + won(quote.currentPrice()) + " | " + previous
+            output.println(label(quote.code()) + " | " + won(quote.currentPrice()) + " | " + previous
                     + " | " + change + " | " + riskLabel(quote.riskLevel()));
         }
         flushOutput();
@@ -138,18 +157,18 @@ public class ConsoleView {
 
     public void showAccount(AccountState account) {
         Objects.requireNonNull(account, "account");
-        output.println("[자산]");
+        section("[자산]");
         output.println("현금: " + won(account.cash()));
         output.println("평가액: " + won(account.marketValue()));
         output.println("총자산: " + won(account.totalAssets()));
         if (account.holdings().isEmpty()) {
             output.println("보유 종목이 없습니다.");
         } else {
-            output.println("코드 | 수량 | 평균단가 | 매입원가 | 현재가 | 평가액 | 평가손익");
+            output.println("종목 | 수량 | 평균단가 | 매입원가 | 현재가 | 평가액 | 평가손익");
             List<HoldingState> holdings = new ArrayList<>(account.holdings());
             holdings.sort(Comparator.comparing(HoldingState::code));
             for (HoldingState h : holdings) {
-                output.println(h.code() + " | " + shares(h.quantity()) + " | " + won(h.averagePrice())
+                output.println(label(h.code()) + " | " + shares(h.quantity()) + " | " + won(h.averagePrice())
                         + " | " + won(h.totalCost()) + " | " + won(h.currentPrice())
                         + " | " + won(h.marketValue()) + " | " + signedWon(h.profit()));
             }
@@ -171,10 +190,11 @@ public class ConsoleView {
                 if (!sb.isEmpty()) {
                     sb.append(", ");
                 }
-                sb.append(h.code()).append(' ').append(shares(h.quantity()));
+                sb.append(label(h.code())).append(' ').append(shares(h.quantity()));
             }
             held = sb.toString();
         }
+        output.println();
         output.println("[내 자산] 현금 " + won(account.cash()) + " · 평가액 " + won(account.marketValue())
                 + " · 총자산 " + won(account.totalAssets()) + " · 보유 " + held);
         flushOutput();
@@ -194,20 +214,20 @@ public class ConsoleView {
         String limit = type == OrderType.BUY
                 ? "최대 매수 가능 " + shares(maxQuantity)
                 : "보유 " + shares(maxQuantity);
-        output.println("[주문 정보] " + code + " 현재가 " + won(currentPrice) + " · " + limit);
+        output.println("[주문 정보] " + label(code) + " 현재가 " + won(currentPrice) + " · " + limit);
         flushOutput();
     }
 
     public void showTransactions(List<Transaction> transactions) {
         Objects.requireNonNull(transactions, "transactions");
         List<Transaction> copy = List.copyOf(transactions); // null 원소를 출력 전에 거절한다
-        output.println("[거래 내역]");
+        section("[거래 내역]");
         if (copy.isEmpty()) {
             output.println("거래 내역이 없습니다.");
         }
         int index = 1;
         for (Transaction t : copy) {
-            output.println(index++ + ". " + typeLabel(t.type()) + " " + t.code() + " " + shares(t.quantity())
+            output.println(index++ + ". " + typeLabel(t.type()) + " " + label(t.code()) + " " + shares(t.quantity())
                     + " @ " + won(t.price()) + " (수수료 " + won(t.fee()) + ")");
         }
         flushOutput();
@@ -215,6 +235,7 @@ public class ConsoleView {
 
     public void showTradeResult(TradeResult result) {
         Objects.requireNonNull(result, "result");
+        output.println();
         if (result.isFilled()) {
             output.println("[체결] " + result.message());
         } else {
@@ -226,7 +247,7 @@ public class ConsoleView {
     public void showRanking(List<RankingEntry> ranking) {
         Objects.requireNonNull(ranking, "ranking");
         List<RankingEntry> copy = List.copyOf(ranking);
-        output.println("[최종 순위]");
+        section("[최종 순위]");
         if (copy.isEmpty()) {
             output.println("순위 정보가 없습니다.");
         }
@@ -252,9 +273,18 @@ public class ConsoleView {
 
     // ---------------------------------------------------------------- 내부
 
-    /** 프롬프트를 출력·flush하고 한 줄을 읽는다. EOF면 비어 있다. */
+    /** 빈 줄로 앞 내용과 띄운 뒤 구역 제목을 출력한다. */
+    private void section(String title) {
+        output.println();
+        output.println(title);
+    }
+
+    /**
+     * 프롬프트를 출력·flush하고 한 줄을 읽는다. EOF면 비어 있다.
+     * 입력을 기다리는 줄임을 표시 출력과 구별하도록 앞에 {@value #PROMPT_MARK}를 붙인다.
+     */
     private Optional<String> prompt(String text) {
-        output.print(text);
+        output.print(PROMPT_MARK + text);
         flushOutput();
         try {
             return Optional.ofNullable(input.readLine());
@@ -289,6 +319,23 @@ public class ConsoleView {
             }
         }
         return true;
+    }
+
+    /** 화면 표시용 종목 이름표. 이름을 알면 "DEF01 한빛생활", 모르면 코드만. */
+    private String label(String code) {
+        String name = names.get(code);
+        return name == null ? code : code + " " + name;
+    }
+
+    /** 입력이 회사 이름과 같으면(공백 무시) 그 종목 코드, 아니면 대문자로 바꾼 입력을 코드로 본다. */
+    private String codeOf(String text) {
+        String compact = text.replace(" ", "");
+        for (Map.Entry<String, String> entry : names.entrySet()) {
+            if (entry.getValue().replace(" ", "").equals(compact)) {
+                return entry.getKey();
+            }
+        }
+        return text.toUpperCase(Locale.ROOT);
     }
 
     /** 표시용 변동률. 전략·가격 계산에는 사용하지 않는다. */

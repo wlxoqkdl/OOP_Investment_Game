@@ -144,6 +144,33 @@ class ConsoleViewTest {
             assertEquals(Optional.empty(), view("").readSymbol());
             assertEquals(Optional.empty(), view("  \n").readSymbol());
         }
+
+        private ConsoleView named(String input) {
+            return new ConsoleView(new StringReader(input), new PrintWriter(out),
+                    java.util.Map.of("DEF01", "한빛생활", "GRO02", "도약바이오"));
+        }
+
+        @Test
+        void 회사_이름을_입력하면_종목_코드로_반환() {
+            assertEquals(Optional.of("DEF01"), named("  한빛생활 \n").readSymbol());
+            assertEquals(Optional.of("GRO02"), named("도약 바이오\n").readSymbol());
+            assertTrue(out.toString().contains("종목 코드 또는 회사 이름"), out.toString());
+        }
+
+        @Test
+        void 이름표가_있어도_코드_입력과_미등록_입력은_기존대로() {
+            assertEquals(Optional.of("DEF01"), named("def01\n").readSymbol());
+            assertEquals(Optional.of("없는회사"), named("없는회사\n").readSymbol());
+        }
+
+        @Test
+        void 이름표가_있으면_화면에_코드와_이름을_함께_표시() {
+            named("").showOrderGuide(OrderType.BUY, "DEF01", 10_000, 3);
+            named("").showOrderGuide(OrderType.SELL, "NOR01", 30_000, 0);
+            String text = out.toString();
+            assertTrue(text.contains("[주문 정보] DEF01 한빛생활 현재가 10,000원"), text);
+            assertTrue(text.contains("[주문 정보] NOR01 현재가 30,000원"), text); // 이름이 없으면 코드만
+        }
     }
 
     @Nested
@@ -319,6 +346,35 @@ class ConsoleViewTest {
             assertThrows(IllegalArgumentException.class, () -> view.showTurn(1, 0, 7));
             assertThrows(IllegalArgumentException.class, () -> view.showTurn(1, 8, 7));
             assertThrows(IllegalArgumentException.class, () -> view.showTurn(1, 1, 0));
+        }
+
+        @Test
+        void 턴_머리글은_굵은_선으로_감싸고_구역과_메뉴는_빈_줄로_띄움() {
+            String turnLine = "========================================";
+            ConsoleView view = view("6\n");
+            view.showTurn(1, 1, 7);
+            view.showTransactions(List.of());
+            view.readMenu();
+
+            List<String> lines = out.toString().lines().toList();
+            int header = lines.indexOf("[1일차 1/7턴]");
+            assertEquals(turnLine, lines.get(header - 1));
+            assertEquals(turnLine, lines.get(header + 1));
+            assertEquals("", lines.get(lines.indexOf("[거래 내역]") - 1));
+            assertEquals("", lines.get(lines.indexOf("----------------------------------------") - 1));
+        }
+
+        @Test
+        void 입력_프롬프트는_표시_출력과_구별되게_표시로_시작() {
+            ConsoleView view = view("1\nDEF01\n1\n");
+            view.readMenu();
+            view.readSymbol();
+            view.readQuantity();
+
+            String text = out.toString();
+            assertTrue(text.contains("▶ 메뉴 번호를 입력하세요"), text);
+            assertTrue(text.contains("▶ 종목 코드를 입력하세요"), text);
+            assertTrue(text.contains("▶ 수량을 입력하세요"), text);
         }
 
         @Test

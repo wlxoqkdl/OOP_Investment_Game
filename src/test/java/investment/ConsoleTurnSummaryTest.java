@@ -42,8 +42,8 @@ class ConsoleTurnSummaryTest {
         String secondTurn = output.substring(second, third);
         assertEquals(1, count(secondTurn, "[내 자산]"));
         assertTrue(secondTurn.contains("[내 자산] 현금 9,989,990원"), secondTurn);
-        assertTrue(secondTurn.contains("· 보유 DEF01 1주"), secondTurn);
-        assertTrue(Pattern.compile("DEF01 \\| [\\d,]+원 \\| 10,000원 \\| [+-]\\d+\\.\\d{2}%").matcher(secondTurn).find(),
+        assertTrue(secondTurn.contains("· 보유 DEF01 한빛생활 1주"), secondTurn);
+        assertTrue(Pattern.compile("DEF01 한빛생활 \\| [\\d,]+원 \\| 10,000원 \\| [+-]\\d+\\.\\d{2}%").matcher(secondTurn).find(),
                 secondTurn);
         assertTrue(secondTurn.indexOf("[내 자산]") < secondTurn.indexOf("메뉴 번호"));
     }
@@ -52,7 +52,7 @@ class ConsoleTurnSummaryTest {
     void 매수_수량_입력_전에_현재가와_최대_매수_가능_수량을_안내() {
         String output = run("4\nDEF01\n");
 
-        int guide = output.indexOf("[주문 정보] DEF01 현재가 10,000원 · 최대 매수 가능 999주");
+        int guide = output.indexOf("[주문 정보] DEF01 한빛생활 현재가 10,000원 · 최대 매수 가능 999주");
         assertTrue(guide > 0, output);
         assertTrue(guide < output.indexOf("수량을 입력하세요"));
         assertFalse(output.contains("[체결]"));
@@ -62,7 +62,7 @@ class ConsoleTurnSummaryTest {
     void 매도_수량_입력_전에_보유_수량을_안내() {
         String output = run("5\ndef01\n");
 
-        assertTrue(output.contains("[주문 정보] DEF01 현재가 10,000원 · 보유 0주"), output);
+        assertTrue(output.contains("[주문 정보] DEF01 한빛생활 현재가 10,000원 · 보유 0주"), output);
     }
 
     @Test
@@ -80,7 +80,7 @@ class ConsoleTurnSummaryTest {
         String text = output.toString();
 
         assertEquals(3, count(text, "<CLEAR>")); // 1·2턴 관망 후 3턴에서 EOF
-        assertTrue(text.contains("<CLEAR>----------------------------------------"), text);
+        assertTrue(text.contains("<CLEAR>" + System.lineSeparator() + "========================================"), text);
         assertTrue(text.indexOf("<CLEAR>") > text.indexOf("OOP 모의투자 게임"));
         assertTrue(text.lastIndexOf("<CLEAR>") < text.indexOf("[1일차 3/7턴]"));
     }

@@ -113,12 +113,12 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 
 ### 콘솔 입출력 (`investment.ui`)
 
-`ConsoleView(Reader, PrintWriter)`는 주입받은 스트림만 사용하고 닫지 않습니다. `Reader`가 `BufferedReader`면 그대로, 아니면 한 번만 감싸서 모든 입력 메소드가 같은 버퍼를 씁니다. 입력 형식 검증과 화면 표시를 담당합니다. [ConsoleView](../src/main/java/investment/ui/ConsoleView.java)
+`ConsoleView(Reader, PrintWriter)`는 주입받은 스트림만 사용하고 닫지 않습니다. `ConsoleView(Reader, PrintWriter, Map<String, String> names)`는 종목 코드 → 회사 이름 표를 복사해 두고, 종목을 표시하는 곳(시세·자산·자산 요약·주문 정보·거래 내역)에 `DEF01 한빛생활`처럼 코드와 이름을 함께 씁니다. 표에 없는 코드와 두 인자 생성자는 코드만 표시합니다. `Main`은 `StockCatalog.standardStocks()`의 코드·이름으로 이 표를 만듭니다. 시장의 `QuoteSnapshot`에는 이름이 없으므로 시장·거래 코드는 바꾸지 않았습니다. `Reader`가 `BufferedReader`면 그대로, 아니면 한 번만 감싸서 모든 입력 메소드가 같은 버퍼를 씁니다. 입력 형식 검증과 화면 표시를 담당합니다. [ConsoleView](../src/main/java/investment/ui/ConsoleView.java)
 
 | 입력 메소드 | 반환 | 허용 형식 |
 | --- | --- | --- |
-| `readMenu()` | `Optional<MenuAction>` | 메뉴를 출력한 뒤 앞뒤 공백을 뺀 `1`~`6` 한 글자. `1 QUOTES`, `2 ACCOUNT`, `3 HISTORY`, `4 BUY`, `5 SELL`, `6 HOLD` |
-| `readSymbol()` | `Optional<String>` | 앞뒤 공백을 뺀 비어 있지 않은 문자열을 `Locale.ROOT` 대문자로 변환. 종목 등록 여부는 판단하지 않음. 판정은 위 **직접 수량**(`TradeService.execute`)·**MAX**(게임 쪽 선확인) 규칙을 따름 |
+| `readMenu()` | `Optional<MenuAction>` | 빈 줄과 `----` 구분선 뒤에 한 줄 메뉴를 출력한 뒤 앞뒤 공백을 뺀 `1`~`6` 한 글자. `1 QUOTES`, `2 ACCOUNT`, `3 HISTORY`, `4 BUY`, `5 SELL`, `6 HOLD` |
+| `readSymbol()` | `Optional<String>` | 앞뒤 공백을 뺀 비어 있지 않은 문자열이 이름 표의 회사 이름과 같으면(공백 무시) 그 코드, 아니면 `Locale.ROOT` 대문자로 변환. 종목 등록 여부는 판단하지 않음. 판정은 위 **직접 수량**(`TradeService.execute`)·**MAX**(게임 쪽 선확인) 규칙을 따름 |
 | `readQuantity()` | `Optional<QuantityInput>` | ASCII 숫자만으로 된 1 이상 `long`(선행 0 허용)은 `EXACT`. 대소문자 무관 `MAX`는 `Kind.MAX`, `quantity=0` |
 
 - 각 입력 메소드는 프롬프트를 출력·flush한 뒤 한 줄을 읽습니다. 형식이 틀리면 `[오류]` 안내 후 같은 메소드에서 다시 읽습니다. 빈 줄도 형식 오류이며 EOF가 아닙니다.
@@ -130,7 +130,7 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 
 | 출력 메소드 | 표시 내용 |
 | --- | --- |
-| `showTurn(day, turnInDay, turnsPerDay)` | `n일차 t/T턴`. 1부터 시작하며 범위 밖 값은 `IllegalArgumentException` |
+| `showTurn(day, turnInDay, turnsPerDay)` | 빈 줄 뒤 `====` 굵은 선 두 줄로 감싼 `[n일차 t/T턴]`. 1부터 시작하며 범위 밖 값은 `IllegalArgumentException` |
 | `showMarket(MarketSnapshot)` | 코드순으로 코드·현재가·직전가·변동률·위험군. 직전가가 없으면 `-` |
 | `showAccount(AccountState)` | 현금·평가액·총자산과 코드순 보유 종목의 수량·평균단가·매입원가·현재가·평가액·평가손익 |
 | `showStatus(AccountState)` | 한 줄 요약 `[내 자산] 현금 · 평가액 · 총자산 · 보유 코드 수량, ...`(코드순, 없으면 `없음`) |
@@ -141,6 +141,7 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 | `showMessage` / `showError` | 일반 안내 / `[오류]` 접두 안내 |
 
 - 금액은 `10,000원`, 손익은 `+3,000원`·`-5,000원`, 변동률은 `+1.00%` 형식입니다. 환경 locale과 무관하게 `Locale.ROOT`로 고정합니다. 변동률은 `(현재가 / 직전가 - 1) × 100`인 표시 전용 계산이며, 손익·총자산·수수료·원가는 전달된 값을 그대로 씁니다.
+- 구역을 쉽게 구분하도록 `[시세]`·`[자산]`·`[내 자산]`·`[거래 내역]`·`[최종 순위]`와 체결·거절 결과 앞에 빈 줄을 하나 출력합니다. 턴 경계는 `====`, 메뉴 앞은 `----`로 구분합니다. 입력을 기다리는 프롬프트는 모두 `▶ `로 시작해 표시 출력과 구별합니다.
 - 빈 보유·거래·순위 목록은 안내 문구를 출력합니다. 입력 목록은 바꾸지 않고, 보유 종목 정렬은 복사본에서 합니다.
 - `null` 인자나 `null` 원소는 출력 전에 `NullPointerException`으로 거절합니다. 잔액 부족 같은 거래 실패와 구분합니다.
 - `RankingEntry(playerId, playerName, totalAssets)`는 ID·이름의 null/공백과 음수 총자산을 거절하는 표시용 값입니다.

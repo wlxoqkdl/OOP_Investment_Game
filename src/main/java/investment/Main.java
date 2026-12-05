@@ -3,6 +3,8 @@ package investment;
 import investment.config.GameConfig;
 import investment.game.ConsoleDecisionSource;
 import investment.game.Game;
+import investment.market.CommonStock;
+import investment.market.StockCatalog;
 import investment.ui.ConsoleView;
 import investment.ui.RankingEntry;
 
@@ -13,6 +15,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 public final class Main {
     private Main() {
@@ -36,7 +39,9 @@ public final class Main {
     /** clearScreen은 각 턴 헤더를 표시하기 직전에 호출된다. */
     static void run(Reader input, PrintWriter output, Runnable clearScreen) {
         Objects.requireNonNull(clearScreen, "clearScreen");
-        var view = new ConsoleView(input, output);
+        var names = StockCatalog.standardStocks().stream()
+                .collect(Collectors.toMap(CommonStock::code, CommonStock::name));
+        var view = new ConsoleView(input, output, names);
         view.showMessage("OOP 모의투자 게임");
 
         var game = Game.standard(GameConfig.defaults(), new ConsoleDecisionSource(view));
