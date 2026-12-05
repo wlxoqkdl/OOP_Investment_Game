@@ -1,10 +1,10 @@
 # 코드 가이드
 
-소스 기준은 Momentum이 반영된 `main`과 콘솔 입출력 PR #13입니다. 구현·병합 상태와 검증 시점은 [PROJECT_STATUS](../PROJECT_STATUS.md)에 기록합니다.
+이 문서는 콘솔과 게임 루프가 연결된 소스를 설명합니다. 구현·병합 상태와 검증 시점은 [PROJECT_STATUS](../PROJECT_STATUS.md)에 기록합니다.
 
 ## 1. 어디서 시작할까
 
-`Main.main()`은 `new Game(System.out).run()`을 호출합니다. 현재 `main` 브랜치에서는 여기서 제목과 골격 완료 문구를 출력합니다. 시장·거래·전략의 협력은 각각의 테스트에서 확인할 수 있습니다. [Main](../src/main/java/investment/Main.java) · [Game](../src/main/java/investment/game/Game.java)
+`Main.main()`은 표준 입출력을 `Reader`·`PrintWriter`로 준비하고 `Main.run(Reader, PrintWriter)`를 호출합니다. 출력은 JVM이 표준 출력에 맞춰 정한 `stdout.encoding`(`System.out.charset()`)을 사용합니다. 콘솔이면 콘솔 코드 페이지이므로, 입력을 파일로 리다이렉트해 `System.console()`이 없더라도 Windows CP949 콘솔에서 한글이 깨지지 않습니다. 입력은 터미널의 문자 인코딩을 사용하며, 터미널 정보가 없으면 UTF-8을 사용합니다. `run()`은 `ConsoleView`와 `ConsoleDecisionSource`를 구성하고 기본 설정의 게임을 시작합니다. [Main](../src/main/java/investment/Main.java)
 
 | 패키지 | 담당 |
 | --- | --- |
@@ -12,11 +12,25 @@
 | `investment.market` | 종목 상태, 가격 정책, 턴마다 고정된 시세 |
 | `investment.trading` | 계좌, 매매 검증과 체결, 수수료, 보유 원가와 기록 |
 | `investment.strategy` | 같은 조회 데이터로 각 봇이 판단을 내리는 규칙 |
-| `investment.game` | 현재 실행 골격. 참가자·턴·결산 연결은 기능 브랜치에서 작업 |
-| `investment.ui` | `ConsoleView`가 메뉴·종목·수량 입력 형식 검증과 화면 출력을 담당. 게임 연결 전 |
+| `investment.game` | 참가자 조립, 턴·결산 진행, 사람 콘솔 메뉴를 참가자 결정에 연결 |
+| `investment.player` | 참가자 공통 계좌와 사람·봇의 판단 및 거래 결과 처리 |
+| `investment.ui` | `ConsoleView`가 메뉴·종목·수량 입력 형식 검증과 화면 출력을 담당 |
 
 ```mermaid
 classDiagram
+    Main --> Game : standard, run
+    Main --> ConsoleView
+    Game o-- Player
+    Game --> Market
+    Game --> GameClock
+    Game --> TradeService
+    Player <|-- HumanPlayer
+    Player <|-- BotPlayer
+    Player *-- Account
+    HumanPlayer --> DecisionSource
+    DecisionSource <|.. ConsoleDecisionSource
+    ConsoleDecisionSource --> ConsoleView
+    BotPlayer --> TradingStrategy
     Market --> PriceModel : nextPrice
     PriceModel <|.. RandomWalkPriceModel
     Market o-- CommonStock
@@ -86,16 +100,20 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 
 ## 5. 콘솔과 게임 연결 계약
 
-콘솔 API와 입력 검증은 [콘솔 계약](CONSOLE_CONTRACT.md)에 있습니다. 완성된 게임은 `GameConfig`로 시장과 참가자별 계좌를 조립하고, 한 턴의 스냅샷으로 조회·판단·체결을 처리합니다. 조회와 사람 거래 거절 후에는 같은 턴에서 재입력하고, 봇 거절은 관망으로 처리합니다. EOF에서는 미완성 주문과 나머지 행동을 중단합니다.
+1. `Game.standard(config, humanInput)`이 시장과 사람·Random·Momentum 참가자를 조립합니다. 각 `Player`는 자기 계좌를 보유하고, 두 전략과 턴별 거래 서비스에는 같은 `FeePolicy`가 주입됩니다. [Game](../src/main/java/investment/game/Game.java) · [Player](../src/main/java/investment/player/Player.java)
+2. `Game.run(showTurn)`은 시장의 0부터 시작하는 턴을 `GameClock`의 1부터 시작하는 표기로 바꿔 표시합니다. 턴마다 스냅샷 하나와 그 스냅샷의 가격을 사용하는 `TradeService` 하나를 세 참가자에게 적용합니다. 게임 인스턴스는 한 번 실행하며 다시 실행하면 `IllegalStateException`이 발생합니다. [GameClock](../src/main/java/investment/game/GameClock.java)
+3. `HumanPlayer`는 시세·계좌·거래 기록을 담은 읽기 전용 `Turn`과 MAX 계산을 `DecisionSource.decide()`에 제공합니다. `ConsoleDecisionSource`는 조회를 표시하고 같은 메뉴로 돌아옵니다. 매매나 관망을 선택하면 `TradeDecision`을 반환합니다. [HumanPlayer](../src/main/java/investment/player/HumanPlayer.java) · [ConsoleDecisionSource](../src/main/java/investment/game/ConsoleDecisionSource.java)
+4. `Game`이 주문을 실행하고 참가자의 `handleTradeResult()`를 호출합니다. 사람은 결과를 표시하고 체결됐을 때 행동을 끝냅니다. 예상 거래 거절이면 같은 턴에서 다시 결정합니다. 봇은 거래 거절을 관망으로 처리합니다. [BotPlayer](../src/main/java/investment/player/BotPlayer.java)
+5. 각 입력 단계에서 EOF가 오면 `ConsoleDecisionSource`와 `Game.run()`이 빈 결과를 반환합니다. `Main`은 종료 안내를 한 번 출력합니다. 미완성 주문을 실행하지 않으며, 해당 턴의 나머지 참가자와 가격 갱신을 중단합니다.
 
 - **직접 수량** · 게임이 입력받은 수량으로 주문을 만들면 `TradeService.execute`가 종목 등록 여부를 확인합니다. 미등록 종목은 `UNKNOWN_SYMBOL`로 거절합니다.
-- **MAX** · 게임 쪽에서 턴 스냅샷으로 종목 등록 여부를 확인한 뒤 최대 수량을 계산합니다. 미등록 종목이거나 계산 결과가 0이면 안내 후 재입력하고 주문을 만들지 않습니다.
+- **MAX** · `HumanPlayer.Turn.maxQuantity()`가 턴 스냅샷으로 종목 등록 여부를 확인합니다. 미등록이면 빈 값, 등록 종목에 거래 가능량이 없으면 0을 돌려줍니다. 두 경우 모두 안내 후 메뉴를 다시 표시합니다.
 
-세 참가자가 턴을 마친 뒤 시장을 한 번 갱신합니다. 결산은 마지막 갱신 시세로 계좌를 다시 평가하고 총자산 내림차순·동점 ID 오름차순으로 정렬합니다. `Player` 계층과 `GameClock`을 포함한 별도 기능 브랜치의 구현·검증은 [PROJECT_STATUS](../PROJECT_STATUS.md)에서 확인합니다.
+세 참가자가 턴을 마친 뒤 시장을 한 번 갱신합니다. 결산은 마지막 갱신 시세로 계좌를 다시 평가하고 `Game.Standing`을 총자산 내림차순·동점 ID 오름차순으로 정렬합니다. `Main`은 그 순서대로 `RankingEntry`로 변환해 `ConsoleView`에 전달합니다. [콘솔 계약](CONSOLE_CONTRACT.md)
 
 ### 콘솔 입출력 (`investment.ui`)
 
-`ConsoleView(Reader, PrintWriter)`는 주입받은 스트림만 사용하고 닫지 않습니다. `Reader`가 `BufferedReader`면 그대로, 아니면 한 번만 감싸서 모든 입력 메소드가 같은 버퍼를 씁니다. 콘솔은 형식 검증과 표시만 하며 종목 존재 여부, MAX 수량, 거래 실행, 턴 진행, 순위 정렬을 판단하지 않습니다. 아직 `Main`·`Game`에 연결되지 않았습니다. [ConsoleView](../src/main/java/investment/ui/ConsoleView.java)
+`ConsoleView(Reader, PrintWriter)`는 주입받은 스트림만 사용하고 닫지 않습니다. `Reader`가 `BufferedReader`면 그대로, 아니면 한 번만 감싸서 모든 입력 메소드가 같은 버퍼를 씁니다. 입력 형식 검증과 화면 표시를 담당합니다. [ConsoleView](../src/main/java/investment/ui/ConsoleView.java)
 
 | 입력 메소드 | 반환 | 허용 형식 |
 | --- | --- | --- |
@@ -129,7 +147,7 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 
 - **은닉성** · `Account`의 현금·보유분·기록과 조회 복사본을 따라갑니다. 부분 매도 시 표시 평균가로 원가를 복원하지 않는 이유를 설명할 수 있습니다.
 - **추상화와 다형성** · `Market`의 `PriceModel.nextPrice` 호출과 두 봇의 공통 `TradingStrategy.decide`를 확인합니다. 같은 턴 시세 고정과 수수료 주입은 참가자마다 다른 체결 기준을 쓰는 일을 막습니다.
-- **상속** · 참가자 공통 상태와 사람·봇의 판단 방식은 기능 브랜치의 `Player` 계층이 맡습니다. 최종 시연에서는 게임 루프에서의 호출과 UML을 맞춥니다.
+- **상속** · `Player`가 참가자 공통 계좌와 거래 메소드를 제공하고, `HumanPlayer`와 `BotPlayer`가 각자의 판단과 거래 결과 처리 방식을 구현합니다.
 - **수정 연습** · 설정 수수료를 10→20bp로 바꾸고 거래·MAX·전략 테스트의 영향을 확인합니다. 종목 시작가를 바꾼다면 `StockCatalog`와 필요한 fixture를 함께 확인합니다.
 
 | 확인할 내용 | 코드 근거 |
@@ -139,4 +157,5 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 | 고정 시세·시장 재현과 상태 보존 | [SharedContractsTest](../src/test/java/investment/SharedContractsTest.java), [MarketTest](../src/test/java/investment/market/MarketTest.java) |
 | 두 봇의 조건·예산·비중·35회 연계 | [RandomStrategyTest](../src/test/java/investment/strategy/RandomStrategyTest.java), [MomentumStrategyTest](../src/test/java/investment/strategy/MomentumStrategyTest.java) |
 | 콘솔 입력 형식·재입력·EOF·읽기 및 출력 오류·출력 불변 | [ConsoleViewTest](../src/test/java/investment/ui/ConsoleViewTest.java), [QuantityInputTest](../src/test/java/investment/ui/QuantityInputTest.java) |
-| 현재 실제 진입점 | [MainTest](../src/test/java/investment/MainTest.java) |
+| 동일 턴 체결가, 105회 행동 기회, 35회 갱신, 마지막 시세 순위 | [GameTest](../src/test/java/investment/game/GameTest.java) |
+| 실행 진입점의 조회·재입력·매매·EOF·35턴 순위 표시 | [MainTest](../src/test/java/investment/MainTest.java) |

@@ -1,0 +1,183 @@
+package investment.game;
+
+import investment.config.GameConfig;
+import investment.market.CommonStock;
+import investment.market.Market;
+import investment.market.MarketSnapshot;
+import investment.market.RiskLevel;
+import investment.player.BotPlayer;
+import investment.player.HumanPlayer;
+import investment.strategy.MomentumStrategy;
+import investment.strategy.RandomStrategy;
+import investment.strategy.TradeDecision;
+import investment.trading.FeePolicy;
+import investment.trading.OrderType;
+import investment.trading.TradeResult;
+import investment.trading.TradeStatus;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class GameTest {
+    @Test
+    void firstTurnRetriesHumanOrderAndRanksWithTheUpdatedPrice() {
+        var config = new GameConfig(1_002, 1, 1, 20, 1L, 2L, false);
+        var market = doublingMarket();
+        var observedMarkets = new ArrayList<MarketSnapshot>();
+        var outcomes = new ArrayList<TradeStatus>();
+        var clocks = new ArrayList<GameClock>();
+        var human = new HumanPlayer("human", "Human", config.initialCash(), new HumanPlayer.DecisionSource() {
+            @Override
+            public Optional<TradeDecision> decide(HumanPlayer.Turn turn) {
+                observedMarkets.add(turn.market());
+                assertEquals(1_002, turn.account().cash());
+                assertTrue(turn.account().holdings().isEmpty());
+                assertTrue(turn.transactions().isEmpty());
+                assertEquals(OptionalLong.empty(), turn.maxQuantity(OrderType.BUY, "MISSING"));
+                assertEquals(OptionalLong.empty(), turn.maxQuantity(OrderType.SELL, "MISSING"));
+                assertEquals(OptionalLong.of(0), turn.maxQuantity(OrderType.SELL, "AAA"));
+                long max = turn.maxQuantity(OrderType.BUY, "AAA").orElseThrow();
+                assertEquals(10, max);
+                return Optional.of(TradeDecision.buy("AAA", outcomes.isEmpty() ? max + 1 : max));
+            }
+
+            @Override
+            public void showTradeResult(TradeResult result) {
+                outcomes.add(result.status());
+            }
+        });
+        var first = new BotPlayer("bot-z", "First bot", config.initialCash(), (view, account) -> {
+            observedMarkets.add(view);
+            return TradeDecision.buy("AAA", 1);
+        });
+        var second = new BotPlayer("bot-a", "Second bot", config.initialCash(), (view, account) -> {
+            observedMarkets.add(view);
+            return TradeDecision.buy("AAA", 1);
+        });
+        var game = new Game(config, market, new FeePolicy(config.feeBasisPoints()), List.of(human, first, second));
+
+        var ranking = game.run(clocks::add).orElseThrow();
+
+        assertEquals(List.of(TradeStatus.INSUFFICIENT_FUNDS, TradeStatus.FILLED), outcomes);
+        assertEquals(List.of(new GameClock(1, 1)), clocks);
+        assertEquals(4, observedMarkets.size());
+        assertTrue(observedMarkets.stream().allMatch(snapshot -> snapshot == observedMarkets.getFirst()));
+        for (var player : List.of(human, first, second)) {
+            assertEquals(1, player.transactions().size());
+            assertEquals(100, player.transactions().getFirst().price());
+        }
+        assertEquals(2, human.transactions().getFirst().fee());
+        assertEquals(1, market.snapshot().turn());
+        assertEquals(List.of(new Game.Standing("human", "Human", 2_000),
+                new Game.Standing("bot-a", "Second bot", 1_101),
+                new Game.Standing("bot-z", "First bot", 1_101)), ranking);
+        assertThrows(IllegalStateException.class, () -> game.run(clocks::add));
+    }
+
+    @Test
+    void rejectedBotOrderConsumesOnlyOneActionAndEofSkipsTheRestOfTheTurn() {
+        var config = new GameConfig(1_000, 1, 2, 10, 1L, 2L, false);
+        var market = doublingMarket();
+        var clocks = new ArrayList<GameClock>();
+        var rejectedBotTurns = new ArrayList<Integer>();
+        var otherBotTurns = new ArrayList<Integer>();
+        var human = new HumanPlayer("human", "Human", config.initialCash(), turn -> {
+            if (turn.market().turn() == 0) {
+                return Optional.of(TradeDecision.buy("AAA", 2));
+            }
+            assertEquals(200, turn.market().quotes().get("AAA").currentPrice());
+            assertEquals(OptionalLong.of(2), turn.maxQuantity(OrderType.SELL, "AAA"));
+            assertEquals(1, turn.transactions().size());
+            return Optional.empty();
+        });
+        var first = new BotPlayer("first", "First", config.initialCash(), (view, account) -> {
+            rejectedBotTurns.add(view.turn());
+            return TradeDecision.buy("MISSING", 1);
+        });
+        var second = new BotPlayer("second", "Second", config.initialCash(), (view, account) -> {
+            otherBotTurns.add(view.turn());
+            return TradeDecision.hold();
+        });
+        var game = new Game(config, market, new FeePolicy(config.feeBasisPoints()), List.of(human, first, second));
+
+        assertTrue(game.run(clocks::add).isEmpty());
+        assertEquals(List.of(new GameClock(1, 2), new GameClock(2, 2)), clocks);
+        assertEquals(List.of(0), rejectedBotTurns);
+        assertEquals(List.of(0), otherBotTurns);
+        assertEquals(1, market.snapshot().turn());
+        assertEquals(1, human.transactions().size());
+        assertEquals(1_000, first.snapshot(market.snapshot().asPriceSource()).cash());
+        assertTrue(first.transactions().isEmpty());
+    }
+
+    @Test
+    void runsThirtyFiveTurnsWithBothStrategiesAndOneHumanDecisionPerTurn() {
+        var config = GameConfig.defaults();
+        var fees = new FeePolicy(config.feeBasisPoints());
+        var market = Market.standard(config);
+        var random = new RandomStrategy(config.botSeedBase(), fees);
+        var momentum = new MomentumStrategy(fees);
+        var humanTurns = new ArrayList<Integer>();
+        var randomTurns = new ArrayList<Integer>();
+        var momentumTurns = new ArrayList<Integer>();
+        var clocks = new ArrayList<GameClock>();
+        var human = new HumanPlayer("human", "Human", config.initialCash(), turn -> {
+            humanTurns.add(turn.market().turn());
+            return Optional.of(TradeDecision.hold());
+        });
+        var first = new BotPlayer("random", "Random", config.initialCash(), (view, account) -> {
+            randomTurns.add(view.turn());
+            return random.decide(view, account);
+        });
+        var second = new BotPlayer("momentum", "Momentum", config.initialCash(), (view, account) -> {
+            momentumTurns.add(view.turn());
+            return momentum.decide(view, account);
+        });
+        var game = new Game(config, market, fees, List.of(human, first, second));
+
+        assertEquals(3, game.run(clocks::add).orElseThrow().size());
+
+        var expectedTurns = IntStream.range(0, 35).boxed().toList();
+        assertEquals(expectedTurns, humanTurns);
+        assertEquals(expectedTurns, randomTurns);
+        assertEquals(expectedTurns, momentumTurns);
+        assertEquals(105, humanTurns.size() + randomTurns.size() + momentumTurns.size());
+        assertEquals(35, market.snapshot().turn());
+        assertEquals(35, clocks.size());
+        assertEquals(1, clocks.get(6).day());
+        assertEquals(7, clocks.get(6).turnInDay());
+        assertEquals(2, clocks.get(7).day());
+        assertEquals(1, clocks.get(7).turnInDay());
+        assertEquals(5, clocks.getLast().day());
+        assertEquals(7, clocks.getLast().turnInDay());
+    }
+
+    @Test
+    void standardGameUsesConfiguredCashForAllParticipants() {
+        var config = new GameConfig(0, 1, 1, 0, 1L, 2L, false);
+        var game = Game.standard(config, turn -> {
+            assertEquals(0, turn.account().cash());
+            assertEquals(6, turn.market().quotes().size());
+            assertEquals(OptionalLong.of(0), turn.maxQuantity(OrderType.BUY,
+                    turn.market().quotes().keySet().iterator().next()));
+            return Optional.of(TradeDecision.hold());
+        });
+
+        assertEquals(List.of(new Game.Standing("human", "플레이어", 0),
+                new Game.Standing("momentum", "Momentum", 0), new Game.Standing("random", "Random", 0)),
+                game.run(clock -> {}).orElseThrow());
+    }
+
+    private Market doublingMarket() {
+        return new Market(List.of(new CommonStock("AAA", "Test stock", RiskLevel.NORMAL, 100)),
+                (stock, context) -> stock.currentPrice() * 2, 1L);
+    }
+}
