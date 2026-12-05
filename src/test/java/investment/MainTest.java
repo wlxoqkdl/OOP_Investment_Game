@@ -95,4 +95,40 @@ class MainTest {
         Main.run(new StringReader(input), new PrintWriter(output));
         return output.toString();
     }
+
+    private static String runDemo(String input) {
+        StringWriter output = new StringWriter();
+        Main.run(new StringReader(input), new PrintWriter(output), () -> { }, true);
+        return output.toString();
+    }
+
+    @Test
+    void demoModeEndsWithRankingAfterOneDayOfSevenTurns() {
+        String output = runDemo("6\n".repeat(7));
+
+        assertTrue(output.contains("[데모 모드] 1일 7턴 후 최종 순위를 표시합니다."), output);
+        assertTrue(output.contains("[1일차 7/7턴]"), output);
+        assertFalse(output.contains("[2일차"), output);
+        assertTrue(output.contains("[최종 순위]"), output);
+        assertEquals(Main.demoConfig().turnsPerDay(), investment.config.GameConfig.defaults().turnsPerDay());
+    }
+
+    @Test
+    void normalModeDoesNotShowTheDemoNotice() {
+        assertFalse(run("").contains("[데모 모드]"));
+    }
+
+    /** 발표 대본(demo/demo-input.txt)이 코드 변경 후에도 같은 장면으로 끝나는지 확인한다. */
+    @Test
+    void presentationScriptStillReplaysToTheExpectedFinish() throws java.io.IOException {
+        String script = java.nio.file.Files.readString(java.nio.file.Path.of("demo", "demo-input.txt"));
+        String output = runDemo(script);
+
+        assertTrue(output.contains("[체결] DEF02 100주 매수 완료"), output);
+        assertTrue(output.contains("[오류] 1부터 6 사이의 메뉴 번호를 입력하세요."), output);
+        assertTrue(output.contains("[주문 정보] NOR01 중앙산업 현재가 29,507원 · 최대 매수 가능 270주"), output);
+        assertTrue(output.contains("[체결] NOR01 270주 매도 완료"), output);
+        assertTrue(output.contains("1위 플레이어 (human) 10,131,999원"), output);
+        assertFalse(output.contains("입력이 종료되었습니다."), output);
+    }
 }

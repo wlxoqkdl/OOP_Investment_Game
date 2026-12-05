@@ -18,10 +18,19 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 public final class Main {
+    /** 발표 시연용 옵션. 본 게임과 같은 시드·하루 턴 수로 1일(7턴)만 진행한다. */
+    static final String DEMO_OPTION = "--demo";
+
     private Main() {
     }
 
     public static void main(String[] args) {
+        if (args.length > 1 || (args.length == 1 && !args[0].equals(DEMO_OPTION))) {
+            System.err.println("사용법: java -jar oop-investment-game.jar [" + DEMO_OPTION + "]");
+            System.exit(2);
+            return;
+        }
+        boolean demo = args.length == 1;
         var terminal = System.console();
         var inputCharset = terminal == null ? StandardCharsets.UTF_8 : terminal.charset();
         // JDK 21의 System.console()은 입력만 리다이렉트돼도 null이다. 출력은 JVM이 stdout에 맞춰 정한
@@ -29,22 +38,38 @@ public final class Main {
         var output = new PrintWriter(System.out, false, System.out.charset());
         // 사람이 콘솔에서 직접 입력할 때만 턴마다 화면을 지운다. 리다이렉트·IDE 실행 창에서는 지우지 않는다.
         Runnable clearScreen = terminal == null ? () -> { } : () -> clearTerminal(output);
-        run(new InputStreamReader(System.in, inputCharset), output, clearScreen);
+        run(new InputStreamReader(System.in, inputCharset), output, clearScreen, demo);
+    }
+
+    /**
+     * 데모 설정. 가격 모델이 하루 턴 수를 사용하므로 turnsPerDay는 바꾸지 않고 일수만 줄인다.
+     * 시드가 같아 본 게임 1일차와 같은 가격·봇 행동이 매번 재현된다.
+     */
+    static GameConfig demoConfig() {
+        return GameConfig.defaults().withDays(1);
     }
 
     static void run(Reader input, PrintWriter output) {
         run(input, output, () -> { });
     }
 
-    /** clearScreen은 각 턴 헤더를 표시하기 직전에 호출된다. */
     static void run(Reader input, PrintWriter output, Runnable clearScreen) {
+        run(input, output, clearScreen, false);
+    }
+
+    /** clearScreen은 각 턴 헤더를 표시하기 직전에 호출된다. demo면 {@link #demoConfig()}로 짧게 진행한다. */
+    static void run(Reader input, PrintWriter output, Runnable clearScreen, boolean demo) {
         Objects.requireNonNull(clearScreen, "clearScreen");
+        var config = demo ? demoConfig() : GameConfig.defaults();
         var names = StockCatalog.standardStocks().stream()
                 .collect(Collectors.toMap(CommonStock::code, CommonStock::name));
         var view = new ConsoleView(input, output, names);
         view.showMessage("OOP 모의투자 게임");
+        if (demo) {
+            view.showMessage("[데모 모드] " + config.days() + "일 " + config.totalTurns() + "턴 후 최종 순위를 표시합니다.");
+        }
 
-        var game = Game.standard(GameConfig.defaults(), new ConsoleDecisionSource(view));
+        var game = Game.standard(config, new ConsoleDecisionSource(view));
         var standings = game.run(clock -> {
             clearScreen.run();
             view.showTurn(clock.day(), clock.turnInDay(), clock.turnsPerDay());
