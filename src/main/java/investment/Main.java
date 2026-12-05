@@ -65,14 +65,16 @@ public final class Main {
                 .collect(Collectors.toMap(CommonStock::code, CommonStock::name));
         var view = new ConsoleView(input, output, names);
         view.showMessage("OOP 모의투자 게임");
-        if (demo) {
-            view.showMessage("[데모 모드] " + config.days() + "일 " + config.totalTurns() + "턴 후 최종 순위를 표시합니다.");
-        }
+        // 콘솔에서는 턴마다 화면을 지우므로 시작 안내만으로는 바로 사라진다. 턴 머리글마다 다시 표시한다.
+        String demoNotice = "[데모 모드] " + config.days() + "일 " + config.totalTurns() + "턴 후 최종 순위를 표시합니다.";
 
         var game = Game.standard(config, new ConsoleDecisionSource(view));
         var standings = game.run(clock -> {
             clearScreen.run();
             view.showTurn(clock.day(), clock.turnInDay(), clock.turnsPerDay());
+            if (demo) {
+                view.showMessage(demoNotice);
+            }
         });
         if (standings.isEmpty()) {
             view.showMessage("입력이 종료되었습니다.");

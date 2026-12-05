@@ -113,6 +113,20 @@ class MainTest {
         assertEquals(Main.demoConfig().turnsPerDay(), investment.config.GameConfig.defaults().turnsPerDay());
     }
 
+    /** 콘솔은 턴마다 화면을 지우므로, 지운 뒤에도 데모 안내가 보여야 한다. */
+    @Test
+    void demoNoticeSurvivesEveryScreenClear() {
+        StringWriter output = new StringWriter();
+        Main.run(new StringReader("6\n".repeat(7)), new PrintWriter(output), () -> output.write("<CLEAR>"), true);
+        String text = output.toString();
+
+        String[] screens = text.split("<CLEAR>");
+        assertEquals(8, screens.length, text); // 시작 화면 + 7턴
+        for (int i = 1; i < screens.length; i++) {
+            assertTrue(screens[i].contains("[데모 모드]"), screens[i]);
+        }
+    }
+
     @Test
     void normalModeDoesNotShowTheDemoNotice() {
         assertFalse(run("").contains("[데모 모드]"));
