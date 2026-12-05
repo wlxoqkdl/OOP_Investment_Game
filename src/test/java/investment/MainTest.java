@@ -95,4 +95,54 @@ class MainTest {
         Main.run(new StringReader(input), new PrintWriter(output));
         return output.toString();
     }
+
+    private static String runDemo(String input) {
+        StringWriter output = new StringWriter();
+        Main.run(new StringReader(input), new PrintWriter(output), () -> { }, true);
+        return output.toString();
+    }
+
+    @Test
+    void demoModeEndsWithRankingAfterOneDayOfSevenTurns() {
+        String output = runDemo("6\n".repeat(7));
+
+        assertTrue(output.contains("[데모 모드] 1일 7턴 후 최종 순위를 표시합니다."), output);
+        assertTrue(output.contains("[1일차 7/7턴]"), output);
+        assertFalse(output.contains("[2일차"), output);
+        assertTrue(output.contains("[최종 순위]"), output);
+        assertEquals(Main.demoConfig().turnsPerDay(), investment.config.GameConfig.defaults().turnsPerDay());
+    }
+
+    /** 콘솔은 턴마다 화면을 지우므로, 지운 뒤에도 데모 안내가 보여야 한다. */
+    @Test
+    void demoNoticeSurvivesEveryScreenClear() {
+        StringWriter output = new StringWriter();
+        Main.run(new StringReader("6\n".repeat(7)), new PrintWriter(output), () -> output.write("<CLEAR>"), true);
+        String text = output.toString();
+
+        String[] screens = text.split("<CLEAR>");
+        assertEquals(8, screens.length, text); // 시작 화면 + 7턴
+        for (int i = 1; i < screens.length; i++) {
+            assertTrue(screens[i].contains("[데모 모드]"), screens[i]);
+        }
+    }
+
+    @Test
+    void normalModeDoesNotShowTheDemoNotice() {
+        assertFalse(run("").contains("[데모 모드]"));
+    }
+
+    /** 발표 대본(demo/demo-input.txt)이 코드 변경 후에도 같은 장면으로 끝나는지 확인한다. */
+    @Test
+    void presentationScriptStillReplaysToTheExpectedFinish() throws java.io.IOException {
+        String script = java.nio.file.Files.readString(java.nio.file.Path.of("demo", "demo-input.txt"));
+        String output = runDemo(script);
+
+        assertTrue(output.contains("[체결] DEF02 100주 매수 완료"), output);
+        assertTrue(output.contains("[오류] 1부터 6 사이의 메뉴 번호를 입력하세요."), output);
+        assertTrue(output.contains("[주문 정보] NOR01 중앙산업 현재가 29,507원 · 최대 매수 가능 270주"), output);
+        assertTrue(output.contains("[체결] NOR01 270주 매도 완료"), output);
+        assertTrue(output.contains("1위 플레이어 (human) 10,131,999원"), output);
+        assertFalse(output.contains("입력이 종료되었습니다."), output);
+    }
 }
