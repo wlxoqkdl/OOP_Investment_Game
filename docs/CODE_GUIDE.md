@@ -76,7 +76,7 @@ classDiagram
 
 1. `MarketSnapshot.asPriceSource()`로 해당 턴에 고정된 가격과 종목 등록 목록을 제공합니다. 이 어댑터로 만든 `TradeService`는 시장이 갱신된 뒤에도 생성 시점의 가격을 읽습니다.
 2. `Order(OrderType, code, quantity)`는 비어 있는 주문 종류·코드와 0 이하 수량을 `InvalidOrderException`으로 거절합니다. 주문이 유효하면 `TradeService.execute(Account, Order)`가 등록 여부, 가격, 수량·잔고, 금액 범위를 검사합니다.
-3. 서비스는 체결될 때만 `Account.settle(Transaction)`로 반영합니다. `Account`가 현금·보유분·거래 기록을 소유하고 예상 실패를 확인한 뒤 상태를 갱신합니다. `settle`은 패키지 범위이며 현재 운영 호출은 `TradeService`가 맡습니다. [TradeService](../src/main/java/investment/trading/TradeService.java) · [Account](../src/main/java/investment/trading/Account.java)
+3. 서비스는 주문을 체결하기 전에 `Transaction`을 만듭니다. 생성자는 주문 종류, 종목 코드, 양수 가격·수량, 거래대금 이하의 0원 이상 수수료를 검사합니다. 거래대금과 매수 총액도 `long` 범위 안이어야 합니다. 유효한 기록을 `Account.settle(Transaction)`에 반영합니다. `Account`가 현금·보유분·거래 기록을 소유하고 예상 실패를 확인한 뒤 상태를 갱신합니다. `settle`은 패키지 범위이며 현재 운영 호출은 `TradeService`가 맡습니다. [TradeService](../src/main/java/investment/trading/TradeService.java) · [Account](../src/main/java/investment/trading/Account.java)
 4. 주문 거절은 `TradeResult`의 상태로 판단합니다. 주요 값은 `FILLED`, `UNKNOWN_SYMBOL`, `INVALID_PRICE`, `INSUFFICIENT_FUNDS`, `INSUFFICIENT_SHARES`, `AMOUNT_TOO_LARGE`입니다. 기본 `PriceSource` 람다는 가격 0을 미등록으로 봅니다. 등록된 0원 가격을 구분하는 외부 소스는 `containsSymbol`을 재정의해야 합니다.
 
 | 조회·계산 API | 규칙 |

@@ -1,5 +1,6 @@
 package investment.trading;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,6 +76,33 @@ class AccountTest {
 
         assertThrows(UnsupportedOperationException.class, transactions::clear);
         assertEquals(1, account.getTransactions().size());
+    }
+
+    @Test
+    void 음수_수수료_체결은_계좌_반영_전에_거절된다() {
+        Account account = new Account(1_000);
+        Transaction buy = new Transaction(OrderType.BUY, "AAA", 1, 100, 0);
+        account.settle(buy);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> account.settle(new Transaction(OrderType.SELL, "AAA", 1, 100, -50)));
+
+        assertEquals(900, account.getCash());
+        assertEquals(1, account.quantityOf("AAA"));
+        assertEquals(List.of(buy), account.getTransactions());
+    }
+
+    @Test
+    void 잘못된_체결_데이터와_표현_범위를_넘긴_금액은_생성을_거절한다() {
+        assertAll(
+                () -> assertThrows(IllegalArgumentException.class, () -> new Transaction(null, "AAA", 1, 100, 0)),
+                () -> assertThrows(IllegalArgumentException.class, () -> new Transaction(OrderType.BUY, null, 1, 100, 0)),
+                () -> assertThrows(IllegalArgumentException.class, () -> new Transaction(OrderType.BUY, " ", 1, 100, 0)),
+                () -> assertThrows(IllegalArgumentException.class, () -> new Transaction(OrderType.BUY, "AAA", 0, 100, 0)),
+                () -> assertThrows(IllegalArgumentException.class, () -> new Transaction(OrderType.BUY, "AAA", 1, 0, 0)),
+                () -> assertThrows(IllegalArgumentException.class, () -> new Transaction(OrderType.SELL, "AAA", 1, 100, 101)),
+                () -> assertThrows(ArithmeticException.class, () -> new Transaction(OrderType.SELL, "AAA", 2, Long.MAX_VALUE, 0)),
+                () -> assertThrows(ArithmeticException.class, () -> new Transaction(OrderType.BUY, "AAA", 1, Long.MAX_VALUE, 1)));
     }
 
     private static void assertAccountUnchanged(Account account, long cash) {

@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 
 /**
  * 플레이어 한 명의 계좌. 현금, 보유 종목, 거래 내역을 함께 갖는다.
- * 밖에서는 조회만 가능하고, 체결 반영(settle)은 같은 패키지의 TradeService만 할 수 있다.
+ * 체결 반영(settle)은 거래 패키지에서 호출할 수 있다. 실제 주문 처리에서는 TradeService가 호출한다.
  */
 public class Account {
 

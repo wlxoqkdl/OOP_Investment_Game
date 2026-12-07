@@ -85,7 +85,7 @@ IntelliJ에서는 `pom.xml`을 Maven 프로젝트로 열고 JDK 21을 선택한 
 
 | 원리 | 클래스·메소드와 적용 이유 |
 | --- | --- |
-| 은닉성 | `Account`가 현금·`Portfolio`·`TransactionHistory`를 내부에 보관합니다. `snapshot()`과 `getTransactions()`는 조회용 값을 반환하고, 패키지 범위 `settle()`은 검증된 체결을 상태에 반영합니다. 계좌 상태와 기록이 함께 갱신되도록 변경 경로를 제한합니다. |
+| 은닉성 | `Account`가 현금·`Portfolio`·`TransactionHistory`를 내부에 보관합니다. `snapshot()`과 `getTransactions()`는 조회용 값을 반환하고, 패키지 범위 `settle()`은 검증된 체결을 상태에 반영합니다. `Transaction`은 생성할 때 종목·수량·가격·수수료와 금액 범위를 검사합니다. |
 | 상속성 | `HumanPlayer`와 `BotPlayer`가 추상 클래스 `Player`를 상속합니다. ID·이름·시작 자금과 읽기 전용 턴 정보의 규약을 공유하고, `decide()`와 `handleTradeResult()`는 각 참가자에 맞게 재정의합니다. `Game`이 계좌와 실행 권한을 갖고 첫 체결에서 해당 참가자의 행동을 완료합니다. |
 | 다형성 | `RandomStrategy`와 `MomentumStrategy`는 같은 `TradingStrategy.decide()` 계약에서 서로 다른 결정을 반환합니다. `Game`은 공통 `Player` 타입으로 사람·봇의 `decide()`를 호출합니다. 호출부가 참가자별 판단 방식에 의존하지 않도록 합니다. |
 | 추상성 | `PriceModel.nextPrice()`가 다음 가격의 계산 계약을 정의하고 `Market`은 모델을 호출해 시장 상태를 갱신합니다. `PriceSource`는 거래 서비스에 가격·종목 조회를 제공하며 `MarketSnapshot.asPriceSource()`로 한 턴의 시세를 고정합니다. 가격 계산과 주문 검증을 분리할 수 있습니다. |

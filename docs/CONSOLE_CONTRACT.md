@@ -123,7 +123,7 @@ public void showError(String message);
 | showRanking | 전달된 순서대로 순위·ID/이름·totalAssets |
 | showMessage/showError | 일반 안내·오류 안내. 오류 문자열을 보고 재입력 흐름을 결정하지 않음 |
 
-- 기존 record 필드명은 실제 코드 그대로 사용한다. AccountState(cash, holdings, marketValue, totalAssets), HoldingState(code, quantity, averagePrice, currentPrice, marketValue, profit, totalCost), Transaction(type, code, quantity, price, fee).
+- 기존 record 필드명은 실제 코드 그대로 사용한다. AccountState(cash, holdings, marketValue, totalAssets), HoldingState(code, quantity, averagePrice, currentPrice, marketValue, profit, totalCost), Transaction(type, code, quantity, price, fee). Transaction은 유효한 주문 종류와 종목 코드, 양수 수량·가격, 0원 이상 거래대금 이하 수수료를 담는다. 거래대금과 매수 총액은 long 범위 안이다.
 - `QuoteSnapshot`은 종목 코드와 시세를 제공한다. `Main`은 `StockCatalog`의 회사 이름을 코드별 표로 만들어 `ConsoleView`에 넘긴다. 종목 표시명은 표에 이름이 있으면 `DEF01 한빛생활`, 없으면 `DEF01`이다. 두 인자 생성자를 쓰면 종목 코드만 표시한다. `showTradeResult()`는 전달받은 결과 문구를 그대로 사용한다.
 - 표시용 가격 변동률은 이전 가격이 있을 때 `(currentPrice / (double) previousPrice - 1) * 100`으로 산출할 수 있다. 이는 표시 계산이며 전략 판단·가격 갱신에 사용하지 않는다.
 - 원 단위·수량은 long 그대로 표시한다. 천 단위 구분·증감 부호·한글 문구는 허용하되 환경 locale에 따라 테스트가 흔들리지 않게 명시한다.
