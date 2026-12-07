@@ -8,6 +8,8 @@ import investment.player.HumanPlayer;
 import investment.player.Player;
 import investment.strategy.MomentumStrategy;
 import investment.strategy.RandomStrategy;
+import investment.trading.Account;
+import investment.trading.AccountState;
 import investment.trading.FeePolicy;
 import investment.trading.PriceSource;
 import investment.trading.TradeService;
@@ -15,8 +17,9 @@ import investment.trading.Transaction;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -26,6 +29,7 @@ public final class Game {
     private final Market market;
     private final FeePolicy fees;
     private final List<Player> players;
+    private final Map<String, Account> accounts;
     private boolean started;
 
     Game(GameConfig config, Market market, FeePolicy fees, List<Player> players) {
@@ -33,12 +37,13 @@ public final class Game {
         this.market = Objects.requireNonNull(market, "market");
         this.fees = Objects.requireNonNull(fees, "fees");
         this.players = List.copyOf(players);
-        var ids = new HashSet<String>();
+        var accountsById = new HashMap<String, Account>();
         for (Player player : this.players) {
-            if (!ids.add(player.id())) {
+            if (accountsById.putIfAbsent(player.id(), new Account(player.initialCash())) != null) {
                 throw new IllegalArgumentException("참가자 ID가 중복됩니다: " + player.id());
             }
         }
+        this.accounts = Map.copyOf(accountsById);
     }
 
     public static Game standard(GameConfig config, HumanPlayer.DecisionSource humanInput) {
@@ -103,10 +108,13 @@ public final class Game {
 
     /** 한 턴을 진행하고, 이번 턴에 체결된 봇 주문을 botTrades에 참가자 순서대로 담는다. */
     private boolean playTurn(MarketSnapshot marketView, List<BotTrade> botTrades) {
-        var trades = new TradeService(marketView.asPriceSource(), fees);
+        PriceSource prices = marketView.asPriceSource();
+        var trades = new TradeService(prices, fees);
         for (Player player : players) {
+            Account account = accounts.get(player.id());
             while (true) {
-                var decision = player.decide(marketView, trades);
+                var turn = new Player.Turn(marketView, account.deferredSnapshot(prices), account.getTransactions(), fees);
+                var decision = player.decide(turn);
                 if (decision.isEmpty()) {
                     return false;
                 }
@@ -114,12 +122,13 @@ public final class Game {
                 if (order.isEmpty()) {
                     break;
                 }
-                var result = player.execute(trades, order.orElseThrow());
+                var result = trades.execute(account, order.orElseThrow());
                 if (player instanceof BotPlayer) {
                     // 거절이면 filledTransaction()이 비어 있어 기록하지 않는다.
                     result.filledTransaction().ifPresent(fill -> botTrades.add(new BotTrade(player.name(), fill)));
                 }
-                if (player.handleTradeResult(result)) {
+                boolean finished = player.handleTradeResult(result);
+                if (result.isFilled() || finished) {
                     break;
                 }
             }
@@ -127,9 +136,17 @@ public final class Game {
         return true;
     }
 
+    AccountState accountState(String playerId, PriceSource prices) {
+        return accounts.get(playerId).snapshot(prices);
+    }
+
+    List<Transaction> transactions(String playerId) {
+        return accounts.get(playerId).getTransactions();
+    }
+
     private List<Standing> rankings(PriceSource prices) {
         return players.stream()
-                .map(player -> new Standing(player.id(), player.name(), player.snapshot(prices).totalAssets()))
+                .map(player -> new Standing(player.id(), player.name(), accountState(player.id(), prices).totalAssets()))
                 .sorted(Comparator.comparingLong(Standing::totalAssets).reversed().thenComparing(Standing::playerId))
                 .toList();
     }

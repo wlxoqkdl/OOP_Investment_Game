@@ -14,7 +14,6 @@ import investment.strategy.TradeDecision;
 import investment.trading.FeePolicy;
 import investment.trading.OrderType;
 import investment.trading.TradeResult;
-import investment.trading.TradeService;
 import investment.trading.TradeStatus;
 import investment.trading.Transaction;
 import org.junit.jupiter.api.Test;
@@ -39,7 +38,7 @@ class GameTest {
         var clocks = new ArrayList<GameClock>();
         var human = new HumanPlayer("human", "Human", config.initialCash(), new HumanPlayer.DecisionSource() {
             @Override
-            public Optional<TradeDecision> decide(HumanPlayer.Turn turn) {
+            public Optional<TradeDecision> decide(Player.Turn turn) {
                 observedMarkets.add(turn.market());
                 assertEquals(1_002, turn.account().cash());
                 assertTrue(turn.account().holdings().isEmpty());
@@ -74,10 +73,10 @@ class GameTest {
         assertEquals(4, observedMarkets.size());
         assertTrue(observedMarkets.stream().allMatch(snapshot -> snapshot == observedMarkets.getFirst()));
         for (var player : List.of(human, first, second)) {
-            assertEquals(1, player.transactions().size());
-            assertEquals(100, player.transactions().getFirst().price());
+            assertEquals(1, game.transactions(player.id()).size());
+            assertEquals(100, game.transactions(player.id()).getFirst().price());
         }
-        assertEquals(2, human.transactions().getFirst().fee());
+        assertEquals(2, game.transactions(human.id()).getFirst().fee());
         assertEquals(1, market.snapshot().turn());
         assertEquals(List.of(new Game.Standing("human", "Human", 2_000),
                 new Game.Standing("bot-a", "Second bot", 1_101),
@@ -116,9 +115,9 @@ class GameTest {
         assertEquals(List.of(0), rejectedBotTurns);
         assertEquals(List.of(0), otherBotTurns);
         assertEquals(1, market.snapshot().turn());
-        assertEquals(1, human.transactions().size());
-        assertEquals(1_000, first.snapshot(market.snapshot().asPriceSource()).cash());
-        assertTrue(first.transactions().isEmpty());
+        assertEquals(1, game.transactions(human.id()).size());
+        assertEquals(1_000, game.accountState(first.id(), market.snapshot().asPriceSource()).cash());
+        assertTrue(game.transactions(first.id()).isEmpty());
     }
 
     @Test
@@ -266,7 +265,7 @@ class GameTest {
         assertTrue(game.run(clock -> {}).isEmpty());
 
         assertEquals(1, market.snapshot().turn());
-        assertEquals(1, bot.transactions().size());
+        assertEquals(1, game.transactions(bot.id()).size());
     }
 
     @Test
@@ -276,8 +275,8 @@ class GameTest {
                 (stock, context) -> stock.currentPrice() == 100 ? 200 : 100, 1L);
         var trader = new Player("trader", "Trader", config.initialCash()) {
             @Override
-            public Optional<TradeDecision> decide(MarketSnapshot view, TradeService trades) {
-                return Optional.of(view.turn() == 0
+            public Optional<TradeDecision> decide(Turn turn) {
+                return Optional.of(turn.market().turn() == 0
                         ? TradeDecision.buy("AAA", Long.MAX_VALUE / 100)
                         : TradeDecision.hold());
             }
@@ -295,6 +294,34 @@ class GameTest {
 
         assertTrue(reportedStandings.isEmpty());
         assertEquals(List.of(new Game.Standing("trader", "Trader", Long.MAX_VALUE)), rankings);
+    }
+
+    @Test
+    void gameEndsAPlayersActionAfterTheFirstSuccessfulFill() {
+        var config = new GameConfig(1_000, 1, 1, 0, 1L, 2L, false);
+        var decisions = new ArrayList<Player.Turn>();
+        var player = new Player("trader", "Trader", config.initialCash()) {
+            @Override
+            public Optional<TradeDecision> decide(Turn turn) {
+                decisions.add(turn);
+                assertEquals(1, decisions.size(), "체결 후 재결정");
+                return Optional.of(TradeDecision.buy("AAA", 1));
+            }
+
+            @Override
+            public boolean handleTradeResult(TradeResult result) {
+                assertTrue(result.isFilled());
+                return false;
+            }
+        };
+        var game = new Game(config, doublingMarket(), new FeePolicy(0), List.of(player));
+
+        assertEquals(List.of(new Game.Standing("trader", "Trader", 1_100)),
+                game.run(clock -> {}).orElseThrow());
+        assertEquals(1, decisions.size());
+        assertEquals(1_000, decisions.getFirst().account().cash());
+        assertTrue(decisions.getFirst().transactions().isEmpty());
+        assertEquals(1, game.transactions(player.id()).size());
     }
 
     private Market doublingMarket() {

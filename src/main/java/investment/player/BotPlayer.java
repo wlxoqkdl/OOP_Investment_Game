@@ -1,10 +1,8 @@
 package investment.player;
 
-import investment.market.MarketSnapshot;
 import investment.strategy.TradeDecision;
 import investment.strategy.TradingStrategy;
 import investment.trading.TradeResult;
-import investment.trading.TradeService;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -18,8 +16,8 @@ public final class BotPlayer extends Player {
     }
 
     @Override
-    public Optional<TradeDecision> decide(MarketSnapshot market, TradeService trades) {
-        return Optional.of(strategy.decide(market, snapshot(market.asPriceSource())));
+    public Optional<TradeDecision> decide(Turn turn) {
+        return Optional.of(strategy.decide(turn.market(), turn.account()));
     }
 
     @Override

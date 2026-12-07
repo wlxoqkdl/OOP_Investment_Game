@@ -134,10 +134,10 @@ public void showError(String message);
 ## 6. 연결 흐름 — 진태님 책임
 
 1. Main이 ConsoleView와 ConsoleDecisionSource를 조립해 Game.standard()를 호출한다. Game은 턴 시작마다 GameClock을 전달하고 Main은 view.showTurn()으로 표시한다. 이어서 Game이 그 턴 시세로 최종 순위 규칙대로 계산한 사람 참가자의 경쟁 현황(Game.HumanStanding)을 ConsoleDecisionSource.updateStanding()에 전달하고, ConsoleDecisionSource가 StandingSummary로 변환해 턴 요약에서 view.showStanding()으로 한 번 표시한다. 직전 턴 봇 체결(Game.BotTrade 목록)은 ConsoleDecisionSource.updateBotTrades()에 전달되고, OpponentTrade로 변환해 [지난 턴] 다음에 view.showOpponentTrades()로 한 번 표시한다.
-2. HumanPlayer가 턴 시세·계좌·거래 기록을 ConsoleDecisionSource에 전달한다. QUOTES/ACCOUNT/HISTORY는 데이터를 표시하고 같은 턴에서 메뉴를 다시 선택한다.
+2. Game이 시세·계좌 조회·체결 기록·MAX 조회가 가능한 읽기 전용 Player.Turn을 만든다. HumanPlayer가 이를 ConsoleDecisionSource에 전달한다. QUOTES/ACCOUNT/HISTORY는 데이터를 표시하고 같은 턴에서 메뉴를 다시 선택한다.
 3. BUY/SELL이면 ConsoleDecisionSource가 view.readSymbol()과 view.readQuantity()를 호출한다. 메뉴·종목·수량 중간 EOF는 주문 없이 종료한다.
-4. EXACT면 입력 수량을 사용하고, 미등록 종목은 TradeService.execute()가 UNKNOWN_SYMBOL로 거절한다. MAX면 HumanPlayer.Turn.maxQuantity()가 턴 스냅샷에서 등록 여부를 먼저 확인한다. 매수 MAX는 주입 FeePolicy 기반 TradeService.maxBuyQuantity()를, 매도 MAX는 현재 보유량을 사용한다. 종목이 미등록이거나 결과가 0이면 안내 후 다시 메뉴를 표시한다.
-5. ConsoleDecisionSource가 TradeDecision을 반환하면 Game이 주문을 실행하고 HumanPlayer가 showTradeResult() 호출을 연결한다. 사람은 체결 성공 또는 HOLD로 행동을 마치고, 거래 거절이면 다시 입력한다.
+4. EXACT면 입력 수량을 사용하고, 미등록 종목은 TradeService.execute()가 UNKNOWN_SYMBOL로 거절한다. MAX면 Player.Turn.maxQuantity()가 턴 스냅샷에서 등록 여부를 먼저 확인한다. 매수 MAX는 주문에 쓰는 FeePolicy의 maxBuyableQuantity()를, 매도 MAX는 현재 보유량을 사용한다. 종목이 미등록이거나 결과가 0이면 안내 후 다시 메뉴를 표시한다.
+5. ConsoleDecisionSource가 TradeDecision을 반환하면 Game이 계좌를 TradeService에 전달해 주문을 실행하고 HumanPlayer가 showTradeResult() 호출을 연결한다. Game은 첫 체결 또는 HOLD에서 참가자의 행동을 완료한다. 사람은 거래 거절일 때 같은 턴에서 다시 입력한다.
 6. 같은 턴에 세 참가자가 끝나면 시장이 가격을 한 번 갱신한다. 마지막 갱신 후 Game이 정렬한 순위를 Main이 RankingEntry로 변환해 전달한다.
 
 Game은 경쟁 현황 콜백이 있고 사람과 봇이 모두 참가한 경우 턴별 경쟁 현황을 계산한다. `Game.run(showTurn)`은 이 중간 순위 계산을 생략한다. 완주 시에는 마지막 갱신 후 시세로 최종 순위를 구한다.

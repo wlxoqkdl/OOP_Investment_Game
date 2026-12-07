@@ -22,6 +22,12 @@ class Holding {
         this.totalCost = Math.multiplyExact(quantity, averagePrice);
     }
 
+    Holding(Holding holding) {
+        this.code = holding.code;
+        this.quantity = holding.quantity;
+        this.totalCost = holding.totalCost;
+    }
+
     public String getCode() {
         return code;
     }
