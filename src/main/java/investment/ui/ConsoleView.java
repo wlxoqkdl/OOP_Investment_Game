@@ -201,6 +201,24 @@ public class ConsoleView {
     }
 
     /**
+     * 턴 시작 시 한 줄 경쟁 현황. 순위와 봇과의 격차는 전달된 값을 그대로 표시하고,
+     * 수익률(총자산 ÷ 초기 자금 − 1)만 표시용으로 산출한다. 초기 자금이 0이면 수익률은 '-'로 표시한다.
+     * '—'(U+2014)는 Windows 한글 콘솔 코드 페이지(CP949)에 없어 '?'로 깨지므로 시세 표의 빈 값과 같은 '-'를 쓴다.
+     */
+    public void showStanding(StandingSummary standing) {
+        Objects.requireNonNull(standing, "standing");
+        String bot = standing.leadingBotName();
+        long gap = standing.gapToLeadingBot();
+        String versus = gap > 0 ? bot + "보다 " + won(gap) + " 앞섬"
+                : gap < 0 ? bot + "보다 " + won(-gap) + " 뒤처짐"
+                : bot + "과 동일";
+        String returnRate = standing.initialCash() == 0 ? "-"
+                : changeRate(standing.totalAssets(), standing.initialCash());
+        output.println("[경쟁 현황] 현재 " + standing.rank() + "위 · " + versus + " · 수익률 " + returnRate);
+        flushOutput();
+    }
+
+    /**
      * 수량 입력 전 주문 기준 안내. 매수는 MAX로 살 수 있는 수량, 매도는 보유 수량을 표시한다.
      * 수량은 호출자(게임)가 계산해 전달하며 콘솔은 계산하지 않는다.
      */
@@ -338,10 +356,14 @@ public class ConsoleView {
         return text.toUpperCase(Locale.ROOT);
     }
 
-    /** 표시용 변동률. 전략·가격 계산에는 사용하지 않는다. */
+    /**
+     * 표시용 변동률·수익률. 전략·가격 계산에는 사용하지 않는다.
+     * 소수 둘째 자리로 반올림해 0이 되는 아주 작은 음수가 '-0.00%'로 보이지 않도록 '+0.00%'로 맞춘다.
+     */
     private static String changeRate(long current, long previous) {
         double rate = (current / (double) previous - 1) * 100;
-        return String.format(Locale.ROOT, "%+.2f%%", rate);
+        String text = String.format(Locale.ROOT, "%+.2f%%", rate);
+        return text.equals("-0.00%") ? "+0.00%" : text;
     }
 
     private static String won(long amount) {
