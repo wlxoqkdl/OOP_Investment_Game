@@ -26,7 +26,8 @@ public final class Main {
 
     public static void main(String[] args) {
         if (args.length > 1 || (args.length == 1 && !args[0].equals(DEMO_OPTION))) {
-            System.err.println("사용법: java -jar oop-investment-game.jar [" + DEMO_OPTION + "]");
+            System.err.println("사용법: java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar ["
+                    + DEMO_OPTION + "]");
             System.exit(2);
             return;
         }

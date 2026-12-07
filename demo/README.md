@@ -27,6 +27,8 @@ java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar --demo
 
 대본을 그대로 재생합니다. 입력이 리다이렉트되면 화면을 지우지 않으므로 전체 진행이 한 화면에 이어서 출력됩니다.
 
+macOS·Linux 터미널이나 Windows 명령 프롬프트(`cmd`)에서 저장소 루트로 이동해 아래 명령을 실행합니다. Windows에서 PowerShell을 사용 중이면 `cmd`를 실행한 뒤 입력합니다.
+
 ```
 java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar --demo < demo/demo-input.txt
 ```
