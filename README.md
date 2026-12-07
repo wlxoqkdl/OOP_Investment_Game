@@ -1,5 +1,10 @@
 # OOP 모의투자 게임
 
+객체지향프로그래밍 기말 프로젝트 · **Team06**
+
+- 공동 개발 저장소 [OOP_Investment_Game](https://github.com/wlxoqkdl/OOP_Investment_Game)
+- 제출 소스 기준 [팀 저장소 main `88383f3`](https://github.com/wlxoqkdl/OOP_Investment_Game/commit/88383f36d8561d300350d31845fd2e306968167c)
+
 ## 1. 프로젝트 개요
 
 가상 주식 시장에서 사람 한 명과 Random·Momentum 봇이 경쟁하는 Java 21 콘솔 게임입니다. 매매와 자산 평가를 구현하면서 객체지향 설계의 네 가지 원리를 실제 코드에서 적용하고 검증하는 것이 개발 목적입니다.
@@ -8,8 +13,6 @@
 - 시세·자산·거래 기록을 조회하고, 직접 수량 또는 MAX로 매수·매도하거나 관망합니다. 양방향 기본 수수료는 10bp이며 원 단위로 올립니다.
 - 같은 턴의 세 참가자는 같은 시세를 씁니다. 세 참가자가 행동을 끝내면 가격을 한 번 갱신합니다. 완주 기준은 35턴·105회 행동 기회·35회 갱신입니다. 마지막 시세로 평가한 총자산 내림차순, 동점은 참가자 ID 오름차순으로 순위를 정합니다.
 - 조회와 잘못된 입력은 턴을 소비하지 않습니다. 사람은 거래 거절 후 재입력하고, 봇의 예상 거래 거절은 관망으로 처리합니다. 입력 종료(EOF) 시 입력 중인 주문을 실행하지 않고 종료합니다.
-
-콘솔과 게임 루프를 연결한 소스에서는 JAR를 실행하면 첫 턴의 메뉴가 열립니다. 검증과 병합 상태는 [PROJECT_STATUS.md](PROJECT_STATUS.md)에 기록합니다.
 
 이번 범위에서는 ETF·레버리지·인버스, 12종목·10일 모드, 추가 전략·비율 주문 메뉴, 뉴스·차트, GUI·Gemini·외부 시세, 저장·불러오기, 지정가·호가 매칭·소수주식·별도 세금, 선물·증거금·강제청산을 제외합니다. 기존 호환 설정과 계산 함수의 동작은 유지합니다.
 
@@ -28,9 +31,9 @@
 
 - Java 21·Maven 실행 골격과 공통 설정·시세·전략 인터페이스를 작성했습니다. PR #3에서 현영님의 원본을 보존하면서 총 매입 원가와 부분 매도 계산, 수수료 주입과 MAX 경계, 미등록 종목 구분을 보완하고 회귀 테스트를 추가했습니다. [골격 PR #1](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/1) · [거래 보완 커밋 `112f95f`](https://github.com/wlxoqkdl/OOP_Investment_Game/commit/112f95f998295830a3bb29f5264ab0c67eff1559)
 - 가상 주식 6종 시장·가격 모델과 Random·Momentum 전략, 관련 테스트를 구현했습니다. 콘솔 계약과 코드 가이드도 정리했습니다. [시장 PR #6](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/6) · [콘솔 계약 PR #7](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/7) · [Random PR #8](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/8) · [Momentum PR #9](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/9) · [문서 통합 PR #11](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/11)
-- 로컬 커밋 `d5b3199`에서 참가자 계층·게임 시계·턴 진행·결산과 게임 루프 테스트를 구현했습니다. 콘솔 검토에서 발견한 출력 오류를 보완하고 회귀 테스트를 추가했습니다. 이후 `Main`에서 콘솔과 게임 루프를 연결하고, 첫 턴 및 35턴 완주를 JAR에서 검증했습니다. [콘솔 PR #13](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/13) · [게임 통합 현황](PROJECT_STATUS.md#게임-통합)
+- 로컬 커밋 `d5b3199`에서 참가자 계층·게임 시계·턴 진행·결산과 게임 루프 테스트를 구현했습니다. 콘솔 검토에서 발견한 출력 오류를 보완하고 회귀 테스트를 추가했습니다. 이후 `Main`에서 콘솔과 게임 루프를 연결하고, 첫 턴 및 35턴 완주를 JAR에서 검증했습니다. [콘솔 PR #13](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/13) · [게임 통합 PR #14](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/14)
 
-- 콘솔 계약과 데모 실행 안내를 보완했습니다. 이후 중간 순위가 필요할 때만 자산을 평가하도록 정리하고, 게임이 참가자의 첫 체결에서 행동을 끝내도록 수정했습니다. 체결 기록을 생성할 때 수량·가격·수수료와 금액 범위를 검증하는 테스트도 추가했습니다. [콘솔 계약 PR #15](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/15) · [데모 PR #16](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/16) · [게임 규칙 보강](PROJECT_STATUS.md#게임-규칙-보강)
+- 콘솔 계약과 데모 실행 안내를 보완했습니다. 이후 중간 순위가 필요할 때만 자산을 평가하도록 정리하고, 게임이 참가자의 첫 체결에서 행동을 끝내도록 수정했습니다. 체결 기록을 생성할 때 수량·가격·수수료와 금액 범위를 검증하는 테스트도 추가했습니다. [콘솔 계약 PR #15](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/15) · [데모 PR #16](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/16) · [제출 소스 보완 PR #19](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/19)
 
 `main`을 대상으로 PR을 열고 변경 범위·공개 API·실행한 검증·AI 활용을 기록합니다. 담당 영역을 넘는 변경은 영향을 확인하고 담당자와 조율합니다. 작성자 외 리뷰는 필수 병합 조건으로 두지 않습니다.
 
@@ -44,31 +47,27 @@
 | 실행 의존성 | JDK 표준 라이브러리. 외부 API 키나 별도 환경 변수 설정 없이 빌드·실행합니다. |
 | 검증 환경 | 제출 후보는 macOS의 Oracle JDK 21.0.12.1과 Maven 3.9.9에서 검증했습니다. 현영님은 Windows 11 Pro 23H2(OpenJDK 21.0.2, Maven 3.9.16, 한국어 코드 페이지 949)에서 게임 통합과 경쟁 화면을 검증했습니다. [기능 테스트 결과](#8-기능-테스트-결과) |
 
-## 4. 프로젝트 폴더 구조
+## 4. Team06 제출 폴더 구조
 
 ```text
-OOP_Investment_Game/
+Team06/
+├── README.md                    프로젝트 설명서
 ├── pom.xml                      Maven 빌드·테스트·JAR 진입점 설정
-├── README.md                    게임 규칙, 개발·실행·제출 안내
-├── PROJECT_STATUS.md            진행·검증·병합 기록
-├── docs/
-│   ├── CODE_GUIDE.md            클래스 역할·호출 흐름·설계 근거
-│   └── CONSOLE_CONTRACT.md      메뉴·입력·출력·EOF 공개 계약
-├── demo/                       7턴 시연 안내와 UTF-8 자동 재생 대본
-└── src/
-    ├── main/java/investment/
-    │   ├── Main.java            JAR 진입점
-    │   ├── config/              초기 자금·턴·수수료·시드 설정
-    │   ├── game/                참가자 계좌 관리·턴 진행·결산·콘솔 연결
-    │   ├── market/              가상 종목·가격 정책·턴 시세
-    │   ├── player/              참가자 공통 정보·읽기 전용 턴·행동 결정
-    │   ├── trading/             계좌·주문·수수료·보유분·체결 기록
-    │   ├── strategy/            Random·Momentum의 매매 판단
-    │   └── ui/                  콘솔 입력 검증·출력·표시용 DTO
-    └── test/java/investment/    진입점과 모듈별 JUnit 테스트
+├── src/
+│   ├── main/java/investment/
+│   │   ├── Main.java            JAR 진입점
+│   │   ├── config/              초기 자금·턴·수수료·시드 설정
+│   │   ├── game/                참가자 계좌 관리·턴 진행·결산·콘솔 연결
+│   │   ├── market/              가상 종목·가격 정책·턴 시세
+│   │   ├── player/              참가자 공통 정보·읽기 전용 턴·행동 결정
+│   │   ├── trading/             계좌·주문·수수료·보유분·체결 기록
+│   │   ├── strategy/            Random·Momentum의 매매 판단
+│   │   └── ui/                  콘솔 입력 검증·출력·표시용 DTO
+│   └── test/java/investment/    진입점과 모듈별 JUnit 테스트
+├── demo/
+│   └── demo-input.txt           UTF-8 시연 대본과 JUnit 테스트 입력
+└── Team06_최종발표자료.pdf          최종 발표자료
 ```
-
-클래스 역할과 호출 흐름은 [코드 가이드](docs/CODE_GUIDE.md)에서 확인할 수 있습니다.
 
 ## 5. 실행 방법
 
@@ -80,7 +79,17 @@ mvn clean verify
 java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar
 ```
 
-발표 시연용으로 `--demo`를 붙이면 같은 규칙으로 1일 7턴만 진행합니다. 시연 대본과 예상 결과는 [demo/README.md](demo/README.md)에 있습니다.
+발표 시연용으로 `--demo`를 붙이면 같은 규칙으로 1일 7턴만 진행합니다.
+
+```sh
+java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar --demo
+```
+
+[UTF-8 시연 대본](demo/demo-input.txt)을 자동으로 재생하려면 macOS·Linux 터미널이나 Windows 명령 프롬프트(`cmd`)에서 프로젝트 루트로 이동해 실행합니다.
+
+```text
+java -jar target/oop-investment-game-0.1.0-SNAPSHOT.jar --demo < demo/demo-input.txt
+```
 
 IntelliJ에서는 `pom.xml`을 Maven 프로젝트로 열고 JDK 21을 선택한 뒤 `investment.Main`을 실행합니다. 시작하면 `[1일차 1/7턴]`, 현재 시세와 `[내 자산]` 한 줄 요약, `[경쟁 현황]` 한 줄, 메뉴 1~6이 표시됩니다. 경쟁 현황은 매 턴 시작 시세로 평가한 현재 순위, 총자산이 가장 높은 봇과의 격차(앞섬·뒤처짐·동일), 초기 자금 대비 수익률을 보여 줍니다(예: `[경쟁 현황] 현재 2위 · Momentum보다 34,500원 뒤처짐 · 수익률 +0.82%`). 콘솔에서 직접 플레이하면 매 턴 화면을 지우고 새로 표시합니다(입력을 파일로 넣거나 IDE에서 실행하면 지우지 않습니다). 매 턴 시작마다 직전 턴 체결 결과(`[지난 턴]`), Random·Momentum의 직전 턴 체결(`[지난 턴 상대 거래] Random DEF01 5주 매도 · Momentum GRO01 12주 매수`, 봇 체결이 없으면 생략), 시세(직전가·변동률 포함)와 자산 요약이 자동으로 한 번 표시되고, 매수·매도에서 종목을 입력하면 `[주문 정보]`로 현재가와 최대 매수 가능 수량 또는 보유 수량을 안내합니다.
 
@@ -97,6 +106,13 @@ IntelliJ에서는 `pom.xml`을 Maven 프로젝트로 열고 JDK 21을 선택한 
 | 다형성 | `RandomStrategy`와 `MomentumStrategy`는 같은 `TradingStrategy.decide()` 계약에서 서로 다른 결정을 반환합니다. `Game`은 공통 `Player` 타입으로 사람·봇의 `decide()`를 호출합니다. 호출부가 참가자별 판단 방식에 의존하지 않도록 합니다. |
 | 추상성 | `PriceModel.nextPrice()`가 다음 가격의 계산 계약을 정의하고 `Market`은 모델을 호출해 시장 상태를 갱신합니다. `PriceSource`는 거래 서비스에 가격·종목 조회를 제공하며 `MarketSnapshot.asPriceSource()`로 한 턴의 시세를 고정합니다. 가격 계산과 주문 검증을 분리할 수 있습니다. |
 
+### 클래스 책임과 매수 흐름
+
+1. [`Main`](src/main/java/investment/Main.java)이 `Game`, `ConsoleDecisionSource`, `ConsoleView`를 조립합니다. `Game`은 매 턴 하나의 시세 스냅샷을 사용합니다.
+2. [`ConsoleView`](src/main/java/investment/ui/ConsoleView.java)는 입력 형식을 확인하고, `ConsoleDecisionSource`가 입력을 주문 결정으로 연결합니다. [`Player`](src/main/java/investment/player/Player.java)는 읽기 전용 `Turn`을 받으며, `HumanPlayer`는 입력에, `BotPlayer`는 `TradingStrategy`에 결정을 위임합니다.
+3. [`Game`](src/main/java/investment/game/Game.java)이 계좌와 주문을 [`TradeService`](src/main/java/investment/trading/TradeService.java)에 전달합니다. 거래 서비스가 수수료·잔액을 검증하고, 유효한 체결만 `Account`에 반영합니다. 첫 체결에서 해당 참가자의 행동을 끝냅니다.
+4. 세 참가자가 행동을 마치면 [`Market`](src/main/java/investment/market/Market.java)이 `PriceModel`로 가격을 한 번 갱신합니다. 마지막 가격으로 평가한 최종 순위를 `Main`이 콘솔에 전달합니다.
+
 ## 7. 객체지향 설계 개선 내용
 
 | 초기 설계·구현 | 현재 설계와 변경 이유 |
@@ -104,12 +120,12 @@ IntelliJ에서는 `pom.xml`을 Maven 프로젝트로 열고 JDK 21을 선택한 
 | 기획에서는 봇 4종, ETF·12종목 및 10일 확장을 고려했습니다. | 일반 주식 6종과 Random·Momentum 전략, 35턴으로 범위를 확정했습니다. 참가자·시장·거래의 연결과 오류 복구를 완주 기준으로 검증하는 데 집중했습니다. [초기 README](https://github.com/wlxoqkdl/OOP_Investment_Game/blob/66f803d/README.md) · [범위 결정](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/5) |
 | 초기 거래 구현은 표시용 평균 매입가에 의존해 반복 매수에서 원가가 손실될 수 있었습니다. | `Holding`이 수수료 제외 총 원가를 보존하고 표시 평균가를 계산합니다. 부분 매도는 비례 원가를 차감하며 잔여분의 원가를 유지합니다. [거래 통합 PR #3](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/3) |
 | 초기 README에서는 가격 갱신과 전략 판단은 구조 계획으로만 정의했습니다. | `Market`이 `PriceModel`에 계산을 위임하고, 거래·전략은 동일한 불변 스냅샷을 사용하도록 구현했습니다. 시드 재현과 같은 턴의 동일 체결가를 테스트할 수 있습니다. [시장 PR #6](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/6) |
-| 실행 골격은 시작 문구를 출력했습니다. | `Main`이 콘솔과 게임을 조립합니다. `ConsoleDecisionSource`는 입력을 조회 또는 행동으로 연결하고, `Game`은 주문·턴·결산을 처리합니다. `Reader`·`PrintWriter`를 주입해 실행 흐름을 테스트할 수 있습니다. [코드 가이드](docs/CODE_GUIDE.md#5-콘솔과-게임-연결-계약) |
+| 실행 골격은 시작 문구를 출력했습니다. | `Main`이 콘솔과 게임을 조립합니다. `ConsoleDecisionSource`는 입력을 조회 또는 행동으로 연결하고, `Game`은 주문·턴·결산을 처리합니다. `Reader`·`PrintWriter`를 주입해 실행 흐름을 테스트할 수 있습니다. |
 | 이전에는 참가자가 주문을 판단하는 중에도 자신의 계좌에 주문을 체결할 수 있었습니다. | `Game`이 계좌와 실행 권한을 보유합니다. 참가자는 읽기 전용 `Player.Turn`으로 결정하고, `Game`이 첫 성공 체결에서 해당 참가자의 행동을 끝냅니다. `Transaction`도 생성 시 금액과 수수료 범위를 확인합니다. |
 
 ## 8. 기능 테스트 결과
 
-제출 후보의 코드 기준은 `9913782`입니다. macOS에서 `mvn clean verify` 실행 결과 **229개 통과, 실패·오류·생략 0개**였습니다. 새 JAR의 기본 35턴과 데모 7턴에서 순위와 총자산을 확인했습니다.
+제출 소스 기준은 팀 저장소 `main`의 병합 커밋 `88383f3`입니다. macOS에서 `mvn clean verify` 실행 결과 **229개 통과, 실패·오류·생략 0개**였습니다. 새 JAR의 기본 35턴과 데모 7턴에서 순위와 총자산을 확인했습니다.
 
 | 기능 | 예상 결과 | 실제 결과와 수정 내용 |
 | --- | --- | --- |
@@ -148,7 +164,7 @@ Windows 11 Pro 23H2(빌드 22631.6199, ko-KR), OpenJDK 21.0.2, Maven 3.9.16에�
 - **수정:** 출력 문자셋을 `System.out.charset()`(`stdout.encoding`)으로 바꿨습니다. 입력 문자셋은 그대로입니다. 수정 후 같은 조건에서 한글이 정상 표시되고, 위 시나리오 전체를 949 콘솔 화면에서 다시 확인했습니다.
 - **영향:** 한국어 Windows에서 출력을 파일로 리다이렉트하면 이제 UTF-8 대신 시스템 기본값 MS949로 저장됩니다(내용은 동일). UTF-8 파일이 필요하면 `java -Dstdout.encoding=UTF-8 -jar ...`로 실행합니다. macOS·Linux는 기본값이 UTF-8이라 변화가 없습니다.
 
-Windows에서 콘솔 UX·발표 데모·경쟁 화면을 추가한 시점의 검증과, `cmd`에서 봇 체결 표시를 직접 확인한 기록은 [프로젝트 진행 현황](PROJECT_STATUS.md#경쟁-화면-개선)에 있습니다. 제출 후보의 macOS 검증은 위의 229개 결과입니다.
+Windows에서 콘솔 UX·발표 데모·경쟁 화면을 추가한 시점의 검증과, `cmd`에서 봇 체결 표시를 직접 확인한 기록은 [직전 턴 봇 체결 PR #18](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/18)에 있습니다. 제출 후보의 macOS 검증은 위의 229개 결과입니다.
 
 ## 9. 생성형 AI 활용
 
@@ -156,13 +172,11 @@ Windows에서 콘솔 UX·발표 데모·경쟁 화면을 추가한 시점의 검
 
 | 도구와 활용 수준 | 주요 프롬프트 요지 | 생성 코드 검토와 수정 |
 | --- | --- | --- |
-| Claude Code CLI, Claude Opus 5.5 · 3단계 | 현영님 담당 범위에서 콘솔 계약의 공개 메소드, 메뉴 1~6, 직접 수량/MAX, 재입력과 EOF를 구현하고 스트림 주입 테스트를 작성합니다. | 현영님이 구현 범위와 실행을 검토했습니다. `StringWriter`만 사용하면 flush 누락을 탐지하지 못하던 테스트에 `BufferedWriter`를 사용했고, Reader를 다시 감싸면 실패하는 테스트를 추가했습니다. PR #14에서는 Windows 빌드·JAR 시나리오 실행과 CP949 콘솔 한글 깨짐의 재현·원인 확인·출력 문자셋 수정을 맡겼고, 현영님이 검증 항목과 수정 범위를 지정했습니다. PR #17·#18에서는 팀이 지정한 표시 위치와 생략 규칙에 맞춰 경쟁 현황·직전 턴 봇 체결을 구현하고 기본·데모 JAR의 순위와 금액을 대조했습니다. [콘솔 PR #13](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/13) · [작업 프롬프트](docs/CONSOLE_CONTRACT.md#9-claude-cli에-붙여-넣을-작업-프롬프트) |
+| Claude Code CLI, Claude Opus 5.5 · 3단계 | 현영님 담당 범위에서 콘솔 계약의 공개 메소드, 메뉴 1~6, 직접 수량/MAX, 재입력과 EOF를 구현하고 스트림 주입 테스트를 작성합니다. | 현영님이 구현 범위와 실행을 검토했습니다. `StringWriter`만 사용하면 flush 누락을 탐지하지 못하던 테스트에 `BufferedWriter`를 사용했고, Reader를 다시 감싸면 실패하는 테스트를 추가했습니다. PR #14에서는 Windows 빌드·JAR 시나리오 실행과 CP949 콘솔 한글 깨짐의 재현·원인 확인·출력 문자셋 수정을 맡겼고, 현영님이 검증 항목과 수정 범위를 지정했습니다. PR #17·#18에서는 팀이 지정한 표시 위치와 생략 규칙에 맞춰 경쟁 현황·직전 턴 봇 체결을 구현하고 기본·데모 JAR의 순위와 금액을 대조했습니다. [콘솔 PR #13](https://github.com/wlxoqkdl/OOP_Investment_Game/pull/13) |
 | OpenAI Codex · 3단계 | PR #13과 콘솔 계약을 대조해 오류를 보완하고 팀원별 기여를 정리합니다. 기존 게임 루프를 `Main`과 콘솔에 연결하고 패키징한 JAR로 검증합니다. 참가자의 주문 결정과 게임의 체결을 분리하고 잘못된 체결 기록을 회귀 테스트로 검증합니다. | 이진태가 검토·보완·통합 범위를 지정했습니다. 출력 오류 수정 전 회귀 테스트 8건의 실패와 PR #13의 184개 통과, 게임 통합 후 192개 통과와 실제 JAR의 35턴 완주를 확인했습니다. 이후 한 턴 복수 체결과 음수 수수료를 재현한 뒤 수정했고, 제출 후보에서 229개 테스트와 기본·데모 모드를 확인했습니다. |
 
 ## 제출과 시연
 
-- 사용자 제공 공지 기준 마감은 **2026-12-08 22:00 KST**입니다. 팀 대표가 교수자 `2026-OOP` 저장소에 Fork & PR로 제출합니다. 경로는 `Final-Project/<소속 분반>/<팀 폴더>/`이며 저장소 소유자 URL, 분반, 팀 폴더를 확인해야 합니다.
+- 교수자 저장소의 소속 분반 안에 `Team06` 폴더로 제출합니다. [공식 제출 안내](https://github.com/hjlee-crypto/2026-OOP/blob/main/Final-Project/README.md)
 - 전체 Java 프로젝트, `pom.xml`, README, 최종 발표 PDF를 제출합니다. PDF의 UML과 클래스 관계는 제출 소스와 맞춥니다.
-- 두 팀원이 실제 매수 흐름을 설명하고 간단한 변경 후 빌드·재실행을 연습합니다. 시연에는 정상 매매, 잘못된 입력 후 복구, 최종 순위를 포함합니다.
-
-[Notion 요구사항](https://app.notion.com/p/418d3bc4b08581ea85f6d95e2537fe8f) · [범위 결정](https://app.notion.com/p/418d3bc4b085819ab8a2eccec6cb60a2) · [테스트 계획](https://app.notion.com/p/418d3bc4b08581db9e28ff9c9e2e5fb6)
+- 시연에서는 정상 매매, 잘못된 입력 후 복구, 최종 순위를 확인할 수 있습니다.
