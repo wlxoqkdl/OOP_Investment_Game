@@ -4,7 +4,7 @@
 
 ## 1. 어디서 시작할까
 
-`Main.main()`은 표준 입출력을 `Reader`·`PrintWriter`로 준비하고 `Main.run(Reader, PrintWriter)`를 호출합니다. 출력은 JVM이 표준 출력에 맞춰 정한 `stdout.encoding`(`System.out.charset()`)을 사용합니다. 콘솔이면 콘솔 코드 페이지이므로, 입력을 파일로 리다이렉트해 `System.console()`이 없더라도 Windows CP949 콘솔에서 한글이 깨지지 않습니다. 입력은 터미널의 문자 인코딩을 사용하며, 터미널 정보가 없으면 UTF-8을 사용합니다. `System.console()`이 있을 때(사람이 콘솔에서 직접 입력할 때)만 `Main.run(Reader, PrintWriter, Runnable clearScreen)`에 화면 지우기를 넘겨 각 턴 헤더 직전에 화면을 지웁니다. Windows 기본 콘솔은 Java가 쓴 ANSI 제어 문자를 처리하지 않아 `cmd /c cls`를 실행하고, 그 밖의 OS는 ANSI 지우기를 씁니다. 리다이렉트·IDE 실행·테스트용 `run(Reader, PrintWriter)`는 지우지 않습니다. `run()`은 `ConsoleView`와 `ConsoleDecisionSource`를 구성하고 기본 설정의 게임을 시작합니다. 인자가 `--demo` 하나면 `run(..., demo=true)`가 `Main.demoConfig()` = `GameConfig.defaults().withDays(1)`로 1일 7턴만 진행하고 각 턴 머리글 아래에 `[데모 모드]` 안내를 표시합니다. 콘솔에서는 턴마다 화면을 지우므로 시작 화면에만 출력하면 곧바로 사라지기 때문입니다. 가격 모델이 하루 턴 수를 쓰므로 일수만 줄이고 시드·턴 수·수수료는 그대로라 본 게임 1일차와 같은 진행이 재현됩니다. 그 밖의 인자는 사용법을 표준 오류에 출력하고 종료 코드 2로 끝납니다. 발표 대본은 `demo/demo-input.txt`이며 `MainTest`가 재생해 결과를 확인합니다. [Main](../src/main/java/investment/Main.java)
+`Main.main()`은 표준 입출력, 화면 지우기 동작, 데모 사용 여부를 준비해 네 인자 `Main.run(input, output, clearScreen, demo)`를 호출합니다. 출력은 JVM이 표준 출력에 맞춰 정한 `stdout.encoding`(`System.out.charset()`)을 사용합니다. 콘솔이면 콘솔 코드 페이지이므로, 입력을 파일로 리다이렉트해 `System.console()`이 없더라도 Windows CP949 콘솔에서 한글이 깨지지 않습니다. 입력은 터미널의 문자 인코딩을 사용하며, 터미널 정보가 없으면 UTF-8을 사용합니다. `System.console()`이 있을 때(사람이 콘솔에서 직접 입력할 때)만 실제 화면 지우기 동작을 넘겨 각 턴 헤더 직전에 화면을 지웁니다. Windows 기본 콘솔은 Java가 쓴 ANSI 제어 문자를 처리하지 않아 `cmd /c cls`를 실행하고, 그 밖의 OS는 ANSI 지우기를 씁니다. 리다이렉트·IDE 실행·테스트용 `run(Reader, PrintWriter)`는 지우지 않습니다. `run()`은 `ConsoleView`와 `ConsoleDecisionSource`를 구성하고 기본 설정의 게임을 시작합니다. 인자가 `--demo` 하나면 `run(..., demo=true)`가 `Main.demoConfig()` = `GameConfig.defaults().withDays(1)`로 1일 7턴만 진행하고 각 턴 머리글 아래에 `[데모 모드]` 안내를 표시합니다. 콘솔에서는 턴마다 화면을 지우므로 시작 화면에만 출력하면 곧바로 사라지기 때문입니다. 가격 모델이 하루 턴 수를 쓰므로 일수만 줄이고 시드·턴 수·수수료는 그대로라 본 게임 1일차와 같은 진행이 재현됩니다. 그 밖의 인자는 사용법을 표준 오류에 출력하고 종료 코드 2로 끝납니다. 발표 대본은 `demo/demo-input.txt`이며 `MainTest`가 재생해 결과를 확인합니다. [Main](../src/main/java/investment/Main.java)
 
 | 패키지 | 담당 |
 | --- | --- |
@@ -12,8 +12,8 @@
 | `investment.market` | 종목 상태, 가격 정책, 턴마다 고정된 시세 |
 | `investment.trading` | 계좌, 매매 검증과 체결, 수수료, 보유 원가와 기록 |
 | `investment.strategy` | 같은 조회 데이터로 각 봇이 판단을 내리는 규칙 |
-| `investment.game` | 참가자 조립, 턴·결산 진행, 사람 콘솔 메뉴를 참가자 결정에 연결 |
-| `investment.player` | 참가자 공통 계좌와 사람·봇의 판단 및 거래 결과 처리 |
+| `investment.game` | 참가자 조립과 계좌 소유, 체결·턴·결산 진행, 콘솔과 사람의 행동 결정 연결 |
+| `investment.player` | 참가자 공통 정보, 읽기 전용 `Player.Turn`, 사람·봇의 판단과 거래 결과 처리 |
 | `investment.ui` | `ConsoleView`가 메뉴·종목·수량 입력 형식 검증과 화면 출력을 담당 |
 
 ```mermaid
@@ -113,7 +113,7 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 - **직접 수량** · 게임이 입력받은 수량으로 주문을 만들면 `TradeService.execute`가 종목 등록 여부를 확인합니다. 미등록 종목은 `UNKNOWN_SYMBOL`로 거절합니다.
 - **MAX** · `Player.Turn.maxQuantity()`가 턴 스냅샷으로 종목 등록 여부를 확인합니다. 미등록이면 빈 값, 등록 종목에 거래 가능량이 없으면 0을 돌려줍니다. 두 경우 모두 안내 후 메뉴를 다시 표시합니다.
 
-세 참가자가 턴을 마친 뒤 시장을 한 번 갱신합니다. 결산은 마지막 갱신 시세로 계좌를 다시 평가하고 `Game.Standing`을 총자산 내림차순·동점 ID 오름차순으로 정렬합니다. `Main`은 그 순서대로 `RankingEntry`로 변환해 `ConsoleView`에 전달합니다. 턴 시작 경쟁 현황은 `Main`이 `game.run(showTurn, decisions::updateStanding)`으로 연결합니다. 직전 턴 봇 체결도 `game.run(showTurn, decisions::updateStanding, decisions::updateBotTrades)`로 연결합니다. `ConsoleDecisionSource.updateStanding()`이 `Game.HumanStanding`을 `investment.ui.StandingSummary`로, `updateBotTrades()`가 `Game.BotTrade`를 `investment.ui.OpponentTrade`로 바꿔 두었다가 턴 요약에서 표시하므로 `ui` 패키지는 `game` 패키지에 의존하지 않습니다. [콘솔 계약](CONSOLE_CONTRACT.md)
+세 참가자가 턴을 마친 뒤 시장을 한 번 갱신합니다. 결산은 마지막 갱신 시세로 계좌를 다시 평가하고 `Game.Standing`을 총자산 내림차순·동점 ID 오름차순으로 정렬합니다. `Main`은 그 순서대로 `RankingEntry`로 변환해 `ConsoleView`에 전달합니다. 턴 시작 경쟁 현황과 직전 턴 봇 체결은 `Main`이 `game.run(showTurn, decisions::updateStanding, decisions::updateBotTrades)`로 함께 연결합니다. `ConsoleDecisionSource.updateStanding()`이 `Game.HumanStanding`을 `investment.ui.StandingSummary`로, `updateBotTrades()`가 `Game.BotTrade`를 `investment.ui.OpponentTrade`로 바꿔 두었다가 턴 요약에서 표시하므로 `ui` 패키지는 `game` 패키지에 의존하지 않습니다. [콘솔 계약](CONSOLE_CONTRACT.md)
 
 ### 콘솔 입출력 (`investment.ui`)
 
