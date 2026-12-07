@@ -4,7 +4,7 @@
 
 ## 1. 어디서 시작할까
 
-`Main.main()`은 표준 입출력을 `Reader`·`PrintWriter`로 준비하고 `Main.run(Reader, PrintWriter)`를 호출합니다. 출력은 JVM이 표준 출력에 맞춰 정한 `stdout.encoding`(`System.out.charset()`)을 사용합니다. 콘솔이면 콘솔 코드 페이지이므로, 입력을 파일로 리다이렉트해 `System.console()`이 없더라도 Windows CP949 콘솔에서 한글이 깨지지 않습니다. 입력은 터미널의 문자 인코딩을 사용하며, 터미널 정보가 없으면 UTF-8을 사용합니다. `run()`은 `ConsoleView`와 `ConsoleDecisionSource`를 구성하고 기본 설정의 게임을 시작합니다. [Main](../src/main/java/investment/Main.java)
+`Main.main()`은 표준 입출력을 `Reader`·`PrintWriter`로 준비하고 `Main.run(Reader, PrintWriter)`를 호출합니다. 출력은 JVM이 표준 출력에 맞춰 정한 `stdout.encoding`(`System.out.charset()`)을 사용합니다. 콘솔이면 콘솔 코드 페이지이므로, 입력을 파일로 리다이렉트해 `System.console()`이 없더라도 Windows CP949 콘솔에서 한글이 깨지지 않습니다. 입력은 터미널의 문자 인코딩을 사용하며, 터미널 정보가 없으면 UTF-8을 사용합니다. `System.console()`이 있을 때(사람이 콘솔에서 직접 입력할 때)만 `Main.run(Reader, PrintWriter, Runnable clearScreen)`에 화면 지우기를 넘겨 각 턴 헤더 직전에 화면을 지웁니다. Windows 기본 콘솔은 Java가 쓴 ANSI 제어 문자를 처리하지 않아 `cmd /c cls`를 실행하고, 그 밖의 OS는 ANSI 지우기를 씁니다. 리다이렉트·IDE 실행·테스트용 `run(Reader, PrintWriter)`는 지우지 않습니다. `run()`은 `ConsoleView`와 `ConsoleDecisionSource`를 구성하고 기본 설정의 게임을 시작합니다. [Main](../src/main/java/investment/Main.java)
 
 | 패키지 | 담당 |
 | --- | --- |
@@ -102,7 +102,7 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 
 1. `Game.standard(config, humanInput)`이 시장과 사람·Random·Momentum 참가자를 조립합니다. 각 `Player`는 자기 계좌를 보유하고, 두 전략과 턴별 거래 서비스에는 같은 `FeePolicy`가 주입됩니다. [Game](../src/main/java/investment/game/Game.java) · [Player](../src/main/java/investment/player/Player.java)
 2. `Game.run(showTurn)`은 시장의 0부터 시작하는 턴을 `GameClock`의 1부터 시작하는 표기로 바꿔 표시합니다. 턴마다 스냅샷 하나와 그 스냅샷의 가격을 사용하는 `TradeService` 하나를 세 참가자에게 적용합니다. 게임 인스턴스는 한 번 실행하며 다시 실행하면 `IllegalStateException`이 발생합니다. [GameClock](../src/main/java/investment/game/GameClock.java)
-3. `HumanPlayer`는 시세·계좌·거래 기록을 담은 읽기 전용 `Turn`과 MAX 계산을 `DecisionSource.decide()`에 제공합니다. `ConsoleDecisionSource`는 조회를 표시하고 같은 메뉴로 돌아옵니다. 매매나 관망을 선택하면 `TradeDecision`을 반환합니다. [HumanPlayer](../src/main/java/investment/player/HumanPlayer.java) · [ConsoleDecisionSource](../src/main/java/investment/game/ConsoleDecisionSource.java)
+3. `HumanPlayer`는 시세·계좌·거래 기록을 담은 읽기 전용 `Turn`과 MAX 계산을 `DecisionSource.decide()`에 제공합니다. `ConsoleDecisionSource`는 각 턴의 첫 `decide()`에서 시세(`showMarket`)와 한 줄 자산 요약(`showStatus`)을 자동으로 한 번 표시합니다. 마지막으로 요약한 시장 턴을 기억하므로, 같은 턴에서 거래 거절 후 다시 결정할 때는 반복하지 않습니다. 직전 턴에 사람의 주문이 체결됐으면 요약 앞에 `[지난 턴] 체결 메시지`를 한 번 다시 표시해, 화면을 지운 뒤에도 결과를 볼 수 있게 합니다. 조회를 표시하고 같은 메뉴로 돌아오며, 매수·매도에서는 종목 입력 뒤 등록 종목이면 `Turn.maxQuantity()`로 구한 MAX 기준 수량과 현재가를 `showOrderGuide`로 안내한 다음 수량을 읽습니다. 미등록 종목은 안내 없이 기존 판정 규칙을 따릅니다. 매매나 관망을 선택하면 `TradeDecision`을 반환합니다. [HumanPlayer](../src/main/java/investment/player/HumanPlayer.java) · [ConsoleDecisionSource](../src/main/java/investment/game/ConsoleDecisionSource.java)
 4. `Game`이 주문을 실행하고 참가자의 `handleTradeResult()`를 호출합니다. 사람은 결과를 표시하고 체결됐을 때 행동을 끝냅니다. 예상 거래 거절이면 같은 턴에서 다시 결정합니다. 봇은 거래 거절을 관망으로 처리합니다. [BotPlayer](../src/main/java/investment/player/BotPlayer.java)
 5. 각 입력 단계에서 EOF가 오면 `ConsoleDecisionSource`와 `Game.run()`이 빈 결과를 반환합니다. `Main`은 종료 안내를 한 번 출력합니다. 미완성 주문을 실행하지 않으며, 해당 턴의 나머지 참가자와 가격 갱신을 중단합니다.
 
@@ -113,12 +113,12 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 
 ### 콘솔 입출력 (`investment.ui`)
 
-`ConsoleView(Reader, PrintWriter)`는 주입받은 스트림만 사용하고 닫지 않습니다. `Reader`가 `BufferedReader`면 그대로, 아니면 한 번만 감싸서 모든 입력 메소드가 같은 버퍼를 씁니다. 입력 형식 검증과 화면 표시를 담당합니다. [ConsoleView](../src/main/java/investment/ui/ConsoleView.java)
+`ConsoleView(Reader, PrintWriter)`는 주입받은 스트림만 사용하고 닫지 않습니다. `ConsoleView(Reader, PrintWriter, Map<String, String> names)`는 종목 코드 → 회사 이름 표를 복사해 두고, 종목을 표시하는 곳(시세·자산·자산 요약·주문 정보·거래 내역)에 `DEF01 한빛생활`처럼 코드와 이름을 함께 씁니다. 표에 없는 코드와 두 인자 생성자는 코드만 표시합니다. `Main`은 `StockCatalog.standardStocks()`의 코드·이름으로 이 표를 만듭니다. 시장의 `QuoteSnapshot`에는 이름이 없으므로 시장·거래 코드는 바꾸지 않았습니다. `Reader`가 `BufferedReader`면 그대로, 아니면 한 번만 감싸서 모든 입력 메소드가 같은 버퍼를 씁니다. 입력 형식 검증과 화면 표시를 담당합니다. [ConsoleView](../src/main/java/investment/ui/ConsoleView.java)
 
 | 입력 메소드 | 반환 | 허용 형식 |
 | --- | --- | --- |
-| `readMenu()` | `Optional<MenuAction>` | 메뉴를 출력한 뒤 앞뒤 공백을 뺀 `1`~`6` 한 글자. `1 QUOTES`, `2 ACCOUNT`, `3 HISTORY`, `4 BUY`, `5 SELL`, `6 HOLD` |
-| `readSymbol()` | `Optional<String>` | 앞뒤 공백을 뺀 비어 있지 않은 문자열을 `Locale.ROOT` 대문자로 변환. 종목 등록 여부는 판단하지 않음. 판정은 위 **직접 수량**(`TradeService.execute`)·**MAX**(게임 쪽 선확인) 규칙을 따름 |
+| `readMenu()` | `Optional<MenuAction>` | 빈 줄과 `----` 구분선 뒤에 한 줄 메뉴를 출력한 뒤 앞뒤 공백을 뺀 `1`~`6` 한 글자. `1 QUOTES`, `2 ACCOUNT`, `3 HISTORY`, `4 BUY`, `5 SELL`, `6 HOLD` |
+| `readSymbol()` | `Optional<String>` | 앞뒤 공백을 뺀 비어 있지 않은 문자열이 이름 표의 회사 이름과 같으면(공백 무시) 그 코드, 아니면 `Locale.ROOT` 대문자로 변환. 종목 등록 여부는 판단하지 않음. 판정은 위 **직접 수량**(`TradeService.execute`)·**MAX**(게임 쪽 선확인) 규칙을 따름 |
 | `readQuantity()` | `Optional<QuantityInput>` | ASCII 숫자만으로 된 1 이상 `long`(선행 0 허용)은 `EXACT`. 대소문자 무관 `MAX`는 `Kind.MAX`, `quantity=0` |
 
 - 각 입력 메소드는 프롬프트를 출력·flush한 뒤 한 줄을 읽습니다. 형식이 틀리면 `[오류]` 안내 후 같은 메소드에서 다시 읽습니다. 빈 줄도 형식 오류이며 EOF가 아닙니다.
@@ -130,15 +130,18 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 
 | 출력 메소드 | 표시 내용 |
 | --- | --- |
-| `showTurn(day, turnInDay, turnsPerDay)` | `n일차 t/T턴`. 1부터 시작하며 범위 밖 값은 `IllegalArgumentException` |
+| `showTurn(day, turnInDay, turnsPerDay)` | 빈 줄 뒤 `====` 굵은 선 두 줄로 감싼 `[n일차 t/T턴]`. 1부터 시작하며 범위 밖 값은 `IllegalArgumentException` |
 | `showMarket(MarketSnapshot)` | 코드순으로 코드·현재가·직전가·변동률·위험군. 직전가가 없으면 `-` |
 | `showAccount(AccountState)` | 현금·평가액·총자산과 코드순 보유 종목의 수량·평균단가·매입원가·현재가·평가액·평가손익 |
+| `showStatus(AccountState)` | 한 줄 요약 `[내 자산] 현금 · 평가액 · 총자산 · 보유 코드 수량, ...`(코드순, 없으면 `없음`) |
+| `showOrderGuide(OrderType, code, currentPrice, maxQuantity)` | `[주문 정보] 코드 현재가 · 최대 매수 가능 n주`(매수) 또는 `· 보유 n주`(매도). 수량은 호출자가 계산해 전달하며, 현재가 0 이하·음수 수량은 `IllegalArgumentException` |
 | `showTransactions(List<Transaction>)` | 전달 순서대로 매수/매도·코드·수량·체결가·수수료 |
 | `showTradeResult(TradeResult)` | 체결은 `[체결] message`, 거절은 `[거절: STATUS] message` |
 | `showRanking(List<RankingEntry>)` | 전달 순서대로 `n위 이름 (ID) 총자산`. 재정렬하지 않음 |
 | `showMessage` / `showError` | 일반 안내 / `[오류]` 접두 안내 |
 
 - 금액은 `10,000원`, 손익은 `+3,000원`·`-5,000원`, 변동률은 `+1.00%` 형식입니다. 환경 locale과 무관하게 `Locale.ROOT`로 고정합니다. 변동률은 `(현재가 / 직전가 - 1) × 100`인 표시 전용 계산이며, 손익·총자산·수수료·원가는 전달된 값을 그대로 씁니다.
+- 구역을 쉽게 구분하도록 `[시세]`·`[자산]`·`[내 자산]`·`[거래 내역]`·`[최종 순위]`와 체결·거절 결과 앞에 빈 줄을 하나 출력합니다. 턴 경계는 `====`, 메뉴 앞은 `----`로 구분합니다. 입력을 기다리는 프롬프트는 모두 `▶ `로 시작해 표시 출력과 구별합니다.
 - 빈 보유·거래·순위 목록은 안내 문구를 출력합니다. 입력 목록은 바꾸지 않고, 보유 종목 정렬은 복사본에서 합니다.
 - `null` 인자나 `null` 원소는 출력 전에 `NullPointerException`으로 거절합니다. 잔액 부족 같은 거래 실패와 구분합니다.
 - `RankingEntry(playerId, playerName, totalAssets)`는 ID·이름의 null/공백과 음수 총자산을 거절하는 표시용 값입니다.

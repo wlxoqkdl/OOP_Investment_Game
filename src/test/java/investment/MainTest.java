@@ -44,7 +44,7 @@ class MainTest {
         assertTrue(secondTurn > 0 && thirdTurn > secondTurn, output);
         String first = output.substring(0, secondTurn);
         assertTrue(first.contains("[1일차 1/7턴]"));
-        assertTrue(first.contains("DEF01 | 10,000원 | - | -"));
+        assertTrue(first.contains("DEF01 한빛생활 | 10,000원 | - | -"));
         assertTrue(first.contains("현금: 10,000,000원"));
         assertTrue(first.contains("거래 내역이 없습니다."));
         assertTrue(first.contains("[거절: UNKNOWN_SYMBOL] 등록되지 않은 종목: EXACT99"));
@@ -53,9 +53,9 @@ class MainTest {
         assertTrue(first.contains("[체결] DEF01 1주 매수 완료 (수수료 10원)"));
 
         String second = output.substring(secondTurn, thirdTurn);
-        assertTrue(second.contains("1. 매수 DEF01 1주 @ 10,000원 (수수료 10원)"));
+        assertTrue(second.contains("1. 매수 DEF01 한빛생활 1주 @ 10,000원 (수수료 10원)"));
         assertTrue(second.contains("[체결] DEF01 1주 매도 완료"));
-        assertTrue(output.substring(thirdTurn).contains("2. 매도 DEF01 1주"));
+        assertTrue(output.substring(thirdTurn).contains("2. 매도 DEF01 한빛생활 1주"));
         assertFalse(output.contains("[1일차 4/7턴]"));
         assertFalse(output.contains("[최종 순위]"));
     }

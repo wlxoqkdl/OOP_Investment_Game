@@ -93,12 +93,11 @@ class ConsoleViewTest {
         }
 
         @Test
-        void 메뉴와_프롬프트를_출력() {
+        void 메뉴는_한_줄로_출력하고_프롬프트를_표시() {
             view("1\n").readMenu();
             String text = out.toString();
-            for (MenuAction action : MenuAction.values()) {
-                assertTrue(text.contains(action.number() + ". " + action.label()));
-            }
+            assertTrue(text.contains("[메뉴] 1 시세 조회 | 2 자산 조회 | 3 거래 내역 | 4 매수 | 5 매도 | 6 관망"), text);
+            assertEquals(1, text.lines().filter(line -> line.startsWith("[메뉴]")).count());
             assertTrue(text.contains("메뉴 번호"));
         }
 
@@ -144,6 +143,33 @@ class ConsoleViewTest {
         void 즉시_EOF와_오류_뒤_EOF는_empty() {
             assertEquals(Optional.empty(), view("").readSymbol());
             assertEquals(Optional.empty(), view("  \n").readSymbol());
+        }
+
+        private ConsoleView named(String input) {
+            return new ConsoleView(new StringReader(input), new PrintWriter(out),
+                    java.util.Map.of("DEF01", "한빛생활", "GRO02", "도약바이오"));
+        }
+
+        @Test
+        void 회사_이름을_입력하면_종목_코드로_반환() {
+            assertEquals(Optional.of("DEF01"), named("  한빛생활 \n").readSymbol());
+            assertEquals(Optional.of("GRO02"), named("도약 바이오\n").readSymbol());
+            assertTrue(out.toString().contains("종목 코드 또는 회사 이름"), out.toString());
+        }
+
+        @Test
+        void 이름표가_있어도_코드_입력과_미등록_입력은_기존대로() {
+            assertEquals(Optional.of("DEF01"), named("def01\n").readSymbol());
+            assertEquals(Optional.of("없는회사"), named("없는회사\n").readSymbol());
+        }
+
+        @Test
+        void 이름표가_있으면_화면에_코드와_이름을_함께_표시() {
+            named("").showOrderGuide(OrderType.BUY, "DEF01", 10_000, 3);
+            named("").showOrderGuide(OrderType.SELL, "NOR01", 30_000, 0);
+            String text = out.toString();
+            assertTrue(text.contains("[주문 정보] DEF01 한빛생활 현재가 10,000원"), text);
+            assertTrue(text.contains("[주문 정보] NOR01 현재가 30,000원"), text); // 이름이 없으면 코드만
         }
     }
 
@@ -323,6 +349,35 @@ class ConsoleViewTest {
         }
 
         @Test
+        void 턴_머리글은_굵은_선으로_감싸고_구역과_메뉴는_빈_줄로_띄움() {
+            String turnLine = "========================================";
+            ConsoleView view = view("6\n");
+            view.showTurn(1, 1, 7);
+            view.showTransactions(List.of());
+            view.readMenu();
+
+            List<String> lines = out.toString().lines().toList();
+            int header = lines.indexOf("[1일차 1/7턴]");
+            assertEquals(turnLine, lines.get(header - 1));
+            assertEquals(turnLine, lines.get(header + 1));
+            assertEquals("", lines.get(lines.indexOf("[거래 내역]") - 1));
+            assertEquals("", lines.get(lines.indexOf("----------------------------------------") - 1));
+        }
+
+        @Test
+        void 입력_프롬프트는_표시_출력과_구별되게_표시로_시작() {
+            ConsoleView view = view("1\nDEF01\n1\n");
+            view.readMenu();
+            view.readSymbol();
+            view.readQuantity();
+
+            String text = out.toString();
+            assertTrue(text.contains("▶ 메뉴 번호를 입력하세요"), text);
+            assertTrue(text.contains("▶ 종목 코드를 입력하세요"), text);
+            assertTrue(text.contains("▶ 수량을 입력하세요"), text);
+        }
+
+        @Test
         void 시세는_코드순으로_표시하고_최초_직전가는_대시() {
             MarketSnapshot market = new MarketSnapshot(1, Map.of(
                     "NOR01", quote("NOR01", 30_300, OptionalLong.of(30_000), RiskLevel.NORMAL),
@@ -363,6 +418,49 @@ class ConsoleViewTest {
         void 보유_없음은_정상_안내() {
             view("").showAccount(new AccountState(10_000_000, List.of(), 0, 10_000_000));
             assertTrue(out.toString().contains("보유 종목이 없습니다."));
+        }
+
+        @Test
+        void 자산_요약은_한_줄에_전달값과_코드순_보유를_표시() {
+            List<HoldingState> holdings = new ArrayList<>(List.of(
+                    new HoldingState("NOR01", 3, 30_000, 31_000, 93_000, 3_000, 90_000),
+                    new HoldingState("DEF01", 1_000, 10_000, 9_500, 9_500_000, -500_000, 10_000_000)));
+            AccountState account = new AccountState(1_000, holdings, 9_593_000, 9_594_000);
+            List<HoldingState> before = List.copyOf(account.holdings());
+
+            view("").showStatus(account);
+
+            assertEquals("[내 자산] 현금 1,000원 · 평가액 9,593,000원 · 총자산 9,594,000원 · 보유 DEF01 1,000주, NOR01 3주",
+                    out.toString().strip());
+            assertEquals(before, account.holdings());
+        }
+
+        @Test
+        void 자산_요약의_보유_없음() {
+            view("").showStatus(new AccountState(10_000_000, List.of(), 0, 10_000_000));
+            assertTrue(out.toString().contains("총자산 10,000,000원 · 보유 없음"));
+        }
+
+        @Test
+        void 주문_정보는_매수_최대_수량과_매도_보유_수량을_표시() {
+            ConsoleView view = view("");
+            view.showOrderGuide(OrderType.BUY, "DEF01", 10_000, 999);
+            view.showOrderGuide(OrderType.SELL, "GRO01", 50_000, 0);
+            String text = out.toString();
+
+            assertTrue(text.contains("[주문 정보] DEF01 현재가 10,000원 · 최대 매수 가능 999주"));
+            assertTrue(text.contains("[주문 정보] GRO01 현재가 50,000원 · 보유 0주"));
+        }
+
+        @Test
+        void 주문_정보의_잘못된_값은_출력_없이_거절() {
+            ConsoleView view = view("");
+            assertThrows(NullPointerException.class, () -> view.showStatus(null));
+            assertThrows(NullPointerException.class, () -> view.showOrderGuide(null, "DEF01", 1, 0));
+            assertThrows(NullPointerException.class, () -> view.showOrderGuide(OrderType.BUY, null, 1, 0));
+            assertThrows(IllegalArgumentException.class, () -> view.showOrderGuide(OrderType.BUY, "DEF01", 0, 0));
+            assertThrows(IllegalArgumentException.class, () -> view.showOrderGuide(OrderType.SELL, "DEF01", 1, -1));
+            assertEquals("", out.toString());
         }
 
         @Test
