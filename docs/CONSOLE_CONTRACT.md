@@ -140,6 +140,8 @@ public void showError(String message);
 5. ConsoleDecisionSource가 TradeDecision을 반환하면 Game이 주문을 실행하고 HumanPlayer가 showTradeResult() 호출을 연결한다. 사람은 체결 성공 또는 HOLD로 행동을 마치고, 거래 거절이면 다시 입력한다.
 6. 같은 턴에 세 참가자가 끝나면 시장이 가격을 한 번 갱신한다. 마지막 갱신 후 Game이 정렬한 순위를 Main이 RankingEntry로 변환해 전달한다.
 
+Game은 경쟁 현황 콜백이 있고 사람과 봇이 모두 참가한 경우 턴별 경쟁 현황을 계산한다. `Game.run(showTurn)`은 이 중간 순위 계산을 생략한다. 완주 시에는 마지막 갱신 후 시세로 최종 순위를 구한다.
+
 ConsoleView는 스트림을 주입해 입력·출력을 독립 테스트할 수 있다. 게임 연결 검증은 MainTest와 GameTest에서 수행한다.
 
 ## 7. 최소 테스트·완료 기준

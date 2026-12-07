@@ -7,12 +7,14 @@ import investment.market.MarketSnapshot;
 import investment.market.RiskLevel;
 import investment.player.BotPlayer;
 import investment.player.HumanPlayer;
+import investment.player.Player;
 import investment.strategy.MomentumStrategy;
 import investment.strategy.RandomStrategy;
 import investment.strategy.TradeDecision;
 import investment.trading.FeePolicy;
 import investment.trading.OrderType;
 import investment.trading.TradeResult;
+import investment.trading.TradeService;
 import investment.trading.TradeStatus;
 import investment.trading.Transaction;
 import org.junit.jupiter.api.Test;
@@ -249,6 +251,50 @@ class GameTest {
         game.run(clock -> {}, standings::add).orElseThrow();
 
         assertTrue(standings.isEmpty());
+    }
+
+    @Test
+    void runWithoutStandingsReachesEofBeforeValuingTheBot() {
+        var config = new GameConfig(Long.MAX_VALUE, 1, 2, 0, 1L, 2L, false);
+        var market = doublingMarket();
+        var human = new HumanPlayer("human", "Human", config.initialCash(), turn ->
+                turn.market().turn() == 0 ? Optional.of(TradeDecision.hold()) : Optional.empty());
+        var bot = new BotPlayer("bot", "Bot", config.initialCash(), (view, account) ->
+                TradeDecision.buy("AAA", Long.MAX_VALUE / 100));
+        var game = new Game(config, market, new FeePolicy(0), List.of(human, bot));
+
+        assertTrue(game.run(clock -> {}).isEmpty());
+
+        assertEquals(1, market.snapshot().turn());
+        assertEquals(1, bot.transactions().size());
+    }
+
+    @Test
+    void runWithoutAHumanOnlyValuesTheAccountAtTheFinalPrice() {
+        var config = new GameConfig(Long.MAX_VALUE, 1, 2, 0, 1L, 2L, false);
+        var market = new Market(List.of(new CommonStock("AAA", "Test stock", RiskLevel.NORMAL, 100)),
+                (stock, context) -> stock.currentPrice() == 100 ? 200 : 100, 1L);
+        var trader = new Player("trader", "Trader", config.initialCash()) {
+            @Override
+            public Optional<TradeDecision> decide(MarketSnapshot view, TradeService trades) {
+                return Optional.of(view.turn() == 0
+                        ? TradeDecision.buy("AAA", Long.MAX_VALUE / 100)
+                        : TradeDecision.hold());
+            }
+
+            @Override
+            public boolean handleTradeResult(TradeResult result) {
+                assertTrue(result.isFilled());
+                return true;
+            }
+        };
+        var game = new Game(config, market, new FeePolicy(0), List.of(trader));
+        var reportedStandings = new ArrayList<Game.HumanStanding>();
+
+        var rankings = game.run(clock -> {}, reportedStandings::add).orElseThrow();
+
+        assertTrue(reportedStandings.isEmpty());
+        assertEquals(List.of(new Game.Standing("trader", "Trader", Long.MAX_VALUE)), rankings);
     }
 
     private Market doublingMarket() {
