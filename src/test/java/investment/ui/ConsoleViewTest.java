@@ -442,6 +442,24 @@ class ConsoleViewTest {
         }
 
         @Test
+        void 상대_거래는_전달_순서대로_한_줄에_표시하고_없으면_생략() {
+            view("").showOpponentTrades(List.of());
+            view("").showOpponentTrades(List.of(
+                    new OpponentTrade("Random", new Transaction(OrderType.SELL, "DEF01", 5, 10_000, 50))));
+            view("").showOpponentTrades(List.of(
+                    new OpponentTrade("Random", new Transaction(OrderType.SELL, "DEF01", 5, 10_000, 50)),
+                    new OpponentTrade("Momentum", new Transaction(OrderType.BUY, "GRO01", 12, 50_000, 600))));
+
+            assertEquals(List.of(
+                    "[지난 턴 상대 거래] Random DEF01 5주 매도",
+                    "[지난 턴 상대 거래] Random DEF01 5주 매도 · Momentum GRO01 12주 매수"),
+                    out.toString().lines().toList());
+            assertThrows(NullPointerException.class, () -> view("").showOpponentTrades(null));
+            assertThrows(NullPointerException.class,
+                    () -> view("").showOpponentTrades(Arrays.asList((OpponentTrade) null)));
+        }
+
+        @Test
         void 경쟁_현황은_뒤처짐_앞섬_동일을_한_줄로_표시하고_수익률만_산출() {
             view("").showStanding(new StandingSummary(2, "Momentum", -34_500, 10_082_000, 10_000_000));
             view("").showStanding(new StandingSummary(1, "Random", 12_345, 9_950_000, 10_000_000));

@@ -24,6 +24,7 @@ classDiagram
     Game --> Market
     Game --> GameClock
     Game --> HumanStanding : 턴 시작 경쟁 현황
+    Game --> BotTrade : 직전 턴 봇 체결
     Game --> TradeService
     Player <|-- HumanPlayer
     Player <|-- BotPlayer
@@ -102,15 +103,15 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 ## 5. 콘솔과 게임 연결 계약
 
 1. `Game.standard(config, humanInput)`이 시장과 사람·Random·Momentum 참가자를 조립합니다. 각 `Player`는 자기 계좌를 보유하고, 두 전략과 턴별 거래 서비스에는 같은 `FeePolicy`가 주입됩니다. [Game](../src/main/java/investment/game/Game.java) · [Player](../src/main/java/investment/player/Player.java)
-2. `Game.run(showTurn)`은 시장의 0부터 시작하는 턴을 `GameClock`의 1부터 시작하는 표기로 바꿔 표시합니다. `Game.run(showTurn, showStanding)`은 매 턴 `showTurn` 직후·참가자가 행동하기 전에, 결산과 같은 `rankings()`로 모든 계좌를 그 턴의 같은 시세로 평가해 사람 참가자의 읽기 전용 `Game.HumanStanding`(순위·총자산이 가장 높은 봇 이름·그 봇과의 총자산 격차·총자산·초기 자금)을 전달합니다. 총자산은 현금과 보유 주식 평가액의 합입니다. 순위는 최종 순위 규칙(총자산 내림차순·동점 ID 오름차순)의 위치이므로 시작 턴처럼 모두 같으면 ID가 앞선 `human`이 1위입니다. 가장 앞선 봇은 그 정렬에서 처음 나오는 `BotPlayer`입니다. 사람이나 봇이 없는 구성에서는 호출하지 않습니다. 순위 계산은 참가자를 보유한 `Game`이 맡고 콘솔은 출력 형식만 맡습니다. 한 인자 `run(showTurn)`은 현황을 버리는 기존 호출 방식입니다. 턴마다 스냅샷 하나와 그 스냅샷의 가격을 사용하는 `TradeService` 하나를 세 참가자에게 적용합니다. 게임 인스턴스는 한 번 실행하며 다시 실행하면 `IllegalStateException`이 발생합니다. [GameClock](../src/main/java/investment/game/GameClock.java)
-3. `HumanPlayer`는 시세·계좌·거래 기록을 담은 읽기 전용 `Turn`과 MAX 계산을 `DecisionSource.decide()`에 제공합니다. `ConsoleDecisionSource`는 각 턴의 첫 `decide()`에서 시세(`showMarket`)와 한 줄 자산 요약(`showStatus`), 그리고 `updateStanding()`으로 받아 둔 이번 턴 경쟁 현황(`showStanding`)을 메뉴 바로 위에 자동으로 한 번 표시합니다. 마지막으로 요약한 시장 턴을 기억하므로, 같은 턴에서 거래 거절 후 다시 결정할 때는 반복하지 않습니다. 직전 턴에 사람의 주문이 체결됐으면 요약 앞에 `[지난 턴] 체결 메시지`를 한 번 다시 표시해, 화면을 지운 뒤에도 결과를 볼 수 있게 합니다. 조회를 표시하고 같은 메뉴로 돌아오며, 매수·매도에서는 종목 입력 뒤 등록 종목이면 `Turn.maxQuantity()`로 구한 MAX 기준 수량과 현재가를 `showOrderGuide`로 안내한 다음 수량을 읽습니다. 미등록 종목은 안내 없이 기존 판정 규칙을 따릅니다. 매매나 관망을 선택하면 `TradeDecision`을 반환합니다. [HumanPlayer](../src/main/java/investment/player/HumanPlayer.java) · [ConsoleDecisionSource](../src/main/java/investment/game/ConsoleDecisionSource.java)
+2. `Game.run(showTurn)`은 시장의 0부터 시작하는 턴을 `GameClock`의 1부터 시작하는 표기로 바꿔 표시합니다. `Game.run(showTurn, showStanding)`은 매 턴 `showTurn` 직후·참가자가 행동하기 전에, 결산과 같은 `rankings()`로 모든 계좌를 그 턴의 같은 시세로 평가해 사람 참가자의 읽기 전용 `Game.HumanStanding`(순위·총자산이 가장 높은 봇 이름·그 봇과의 총자산 격차·총자산·초기 자금)을 전달합니다. 총자산은 현금과 보유 주식 평가액의 합입니다. 순위는 최종 순위 규칙(총자산 내림차순·동점 ID 오름차순)의 위치이므로 시작 턴처럼 모두 같으면 ID가 앞선 `human`이 1위입니다. 가장 앞선 봇은 그 정렬에서 처음 나오는 `BotPlayer`입니다. 사람이나 봇이 없는 구성에서는 호출하지 않습니다. 순위 계산은 참가자를 보유한 `Game`이 맡고 콘솔은 출력 형식만 맡습니다. 한 인자 `run(showTurn)`은 현황을 버리는 기존 호출 방식입니다. 세 인자 `Game.run(showTurn, showStanding, showBotTrades)`는 경쟁 현황 다음에 직전 턴 봇 체결 목록(`List<Game.BotTrade>`)을 전달합니다. `playTurn()`이 봇의 `TradeResult.filledTransaction()`이 있을 때만 봇 이름과 체결 기록을 참가자 순서대로 모으므로 관망(주문 없음)과 거절은 들어가지 않고, 사람의 체결도 넣지 않습니다. 봇은 한 턴에 한 번만 행동하므로 봇마다 최대 한 건입니다. 첫 턴이나 직전 턴에 봇 체결이 없으면 빈 목록입니다. 턴마다 스냅샷 하나와 그 스냅샷의 가격을 사용하는 `TradeService` 하나를 세 참가자에게 적용합니다. 게임 인스턴스는 한 번 실행하며 다시 실행하면 `IllegalStateException`이 발생합니다. [GameClock](../src/main/java/investment/game/GameClock.java)
+3. `HumanPlayer`는 시세·계좌·거래 기록을 담은 읽기 전용 `Turn`과 MAX 계산을 `DecisionSource.decide()`에 제공합니다. `ConsoleDecisionSource`는 각 턴의 첫 `decide()`에서 시세(`showMarket`)와 한 줄 자산 요약(`showStatus`), 그리고 `updateStanding()`으로 받아 둔 이번 턴 경쟁 현황(`showStanding`)을 메뉴 바로 위에 자동으로 한 번 표시합니다. 마지막으로 요약한 시장 턴을 기억하므로, 같은 턴에서 거래 거절 후 다시 결정할 때는 반복하지 않습니다. 직전 턴에 사람의 주문이 체결됐으면 요약 앞에 `[지난 턴] 체결 메시지`를 한 번 다시 표시해, 화면을 지운 뒤에도 결과를 볼 수 있게 합니다. 그 다음에 `updateBotTrades()`로 받아 둔 직전 턴 봇 체결을 `showOpponentTrades`로 한 번 표시합니다(없으면 생략). 조회를 표시하고 같은 메뉴로 돌아오며, 매수·매도에서는 종목 입력 뒤 등록 종목이면 `Turn.maxQuantity()`로 구한 MAX 기준 수량과 현재가를 `showOrderGuide`로 안내한 다음 수량을 읽습니다. 미등록 종목은 안내 없이 기존 판정 규칙을 따릅니다. 매매나 관망을 선택하면 `TradeDecision`을 반환합니다. [HumanPlayer](../src/main/java/investment/player/HumanPlayer.java) · [ConsoleDecisionSource](../src/main/java/investment/game/ConsoleDecisionSource.java)
 4. `Game`이 주문을 실행하고 참가자의 `handleTradeResult()`를 호출합니다. 사람은 결과를 표시하고 체결됐을 때 행동을 끝냅니다. 예상 거래 거절이면 같은 턴에서 다시 결정합니다. 봇은 거래 거절을 관망으로 처리합니다. [BotPlayer](../src/main/java/investment/player/BotPlayer.java)
 5. 각 입력 단계에서 EOF가 오면 `ConsoleDecisionSource`와 `Game.run()`이 빈 결과를 반환합니다. `Main`은 종료 안내를 한 번 출력합니다. 미완성 주문을 실행하지 않으며, 해당 턴의 나머지 참가자와 가격 갱신을 중단합니다.
 
 - **직접 수량** · 게임이 입력받은 수량으로 주문을 만들면 `TradeService.execute`가 종목 등록 여부를 확인합니다. 미등록 종목은 `UNKNOWN_SYMBOL`로 거절합니다.
 - **MAX** · `HumanPlayer.Turn.maxQuantity()`가 턴 스냅샷으로 종목 등록 여부를 확인합니다. 미등록이면 빈 값, 등록 종목에 거래 가능량이 없으면 0을 돌려줍니다. 두 경우 모두 안내 후 메뉴를 다시 표시합니다.
 
-세 참가자가 턴을 마친 뒤 시장을 한 번 갱신합니다. 결산은 마지막 갱신 시세로 계좌를 다시 평가하고 `Game.Standing`을 총자산 내림차순·동점 ID 오름차순으로 정렬합니다. `Main`은 그 순서대로 `RankingEntry`로 변환해 `ConsoleView`에 전달합니다. 턴 시작 경쟁 현황은 `Main`이 `game.run(showTurn, decisions::updateStanding)`으로 연결합니다. `ConsoleDecisionSource.updateStanding()`이 `Game.HumanStanding`을 `investment.ui.StandingSummary`로 바꿔 두었다가 턴 요약에서 표시하므로 `ui` 패키지는 `game` 패키지에 의존하지 않습니다. [콘솔 계약](CONSOLE_CONTRACT.md)
+세 참가자가 턴을 마친 뒤 시장을 한 번 갱신합니다. 결산은 마지막 갱신 시세로 계좌를 다시 평가하고 `Game.Standing`을 총자산 내림차순·동점 ID 오름차순으로 정렬합니다. `Main`은 그 순서대로 `RankingEntry`로 변환해 `ConsoleView`에 전달합니다. 턴 시작 경쟁 현황은 `Main`이 `game.run(showTurn, decisions::updateStanding)`으로 연결합니다. 직전 턴 봇 체결도 `game.run(showTurn, decisions::updateStanding, decisions::updateBotTrades)`로 연결합니다. `ConsoleDecisionSource.updateStanding()`이 `Game.HumanStanding`을 `investment.ui.StandingSummary`로, `updateBotTrades()`가 `Game.BotTrade`를 `investment.ui.OpponentTrade`로 바꿔 두었다가 턴 요약에서 표시하므로 `ui` 패키지는 `game` 패키지에 의존하지 않습니다. [콘솔 계약](CONSOLE_CONTRACT.md)
 
 ### 콘솔 입출력 (`investment.ui`)
 
@@ -135,6 +136,7 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 | `showMarket(MarketSnapshot)` | 코드순으로 코드·현재가·직전가·변동률·위험군. 직전가가 없으면 `-` |
 | `showAccount(AccountState)` | 현금·평가액·총자산과 코드순 보유 종목의 수량·평균단가·매입원가·현재가·평가액·평가손익 |
 | `showStatus(AccountState)` | 한 줄 요약 `[내 자산] 현금 · 평가액 · 총자산 · 보유 코드 수량, ...`(코드순, 없으면 `없음`) |
+| `showOpponentTrades(List<OpponentTrade>)` | 한 줄 `[지난 턴 상대 거래] Random DEF01 5주 매도 · Momentum GRO01 12주 매수`. 전달 순서 그대로 `이름 코드 수량 매수/매도`를 ` · `로 잇고, 빈 목록이면 아무것도 출력하지 않음. 체결 여부는 판단하지 않음 |
 | `showStanding(StandingSummary)` | 한 줄 `[경쟁 현황] 현재 n위 · 봇이름보다 n원 앞섬`/`뒤처짐`(격차 0이면 `봇이름과 동일`)` · 수익률 ±x.xx%`. 순위·격차는 전달값 그대로, 수익률만 `(총자산 / 초기 자금 - 1) × 100`으로 표시용 산출하며 초기 자금이 0이면 `-` |
 | `showOrderGuide(OrderType, code, currentPrice, maxQuantity)` | `[주문 정보] 코드 현재가 · 최대 매수 가능 n주`(매수) 또는 `· 보유 n주`(매도). 수량은 호출자가 계산해 전달하며, 현재가 0 이하·음수 수량은 `IllegalArgumentException` |
 | `showTransactions(List<Transaction>)` | 전달 순서대로 매수/매도·코드·수량·체결가·수수료 |

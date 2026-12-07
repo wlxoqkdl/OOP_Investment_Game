@@ -14,6 +14,7 @@ import investment.trading.FeePolicy;
 import investment.trading.OrderType;
 import investment.trading.TradeResult;
 import investment.trading.TradeStatus;
+import investment.trading.Transaction;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -204,6 +205,37 @@ class GameTest {
         assertEquals(List.of(new Game.Standing("human", "Human", 4_500),
                 new Game.Standing("bot-a", "Buyer", 2_000),
                 new Game.Standing("bot-z", "Holder", 1_000)), ranking);
+    }
+
+    @Test
+    void eachTurnReportsOnlyTheBotOrdersFilledInThePreviousTurn() {
+        var config = new GameConfig(10_000, 1, 4, 0, 1L, 2L, false);
+        var botTrades = new ArrayList<List<Game.BotTrade>>();
+        // 사람의 체결은 상대 거래에 넣지 않는다.
+        var human = new HumanPlayer("human", "Human", config.initialCash(), turn -> Optional.of(
+                turn.market().turn() == 0 ? TradeDecision.buy("AAA", 1) : TradeDecision.hold()));
+        var seller = new BotPlayer("bot-a", "Seller", config.initialCash(), (view, account) -> switch (view.turn()) {
+            case 0 -> TradeDecision.buy("AAA", 10);
+            case 1 -> TradeDecision.sell("AAA", 10);
+            default -> TradeDecision.hold();
+        });
+        var greedy = new BotPlayer("bot-z", "Greedy", config.initialCash(), (view, account) -> switch (view.turn()) {
+            case 0 -> TradeDecision.buy("AAA", 5);
+            case 1 -> TradeDecision.buy("AAA", 1_000_000); // 잔액 부족으로 거절
+            default -> TradeDecision.hold();
+        });
+        var game = new Game(config, doublingMarket(), new FeePolicy(config.feeBasisPoints()),
+                List.of(human, seller, greedy));
+
+        game.run(clock -> {}, standing -> {}, botTrades::add).orElseThrow();
+
+        assertEquals(List.of(
+                List.of(), // 첫 턴
+                List.of(new Game.BotTrade("Seller", new Transaction(OrderType.BUY, "AAA", 10, 100, 0)),
+                        new Game.BotTrade("Greedy", new Transaction(OrderType.BUY, "AAA", 5, 100, 0))),
+                List.of(new Game.BotTrade("Seller", new Transaction(OrderType.SELL, "AAA", 10, 200, 0))), // 거절 제외
+                List.of()), // 직전 턴은 모두 관망
+                botTrades);
     }
 
     @Test
