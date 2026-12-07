@@ -135,7 +135,7 @@ Momentum은 정수 교차 곱과 `BigInteger`로 ±1% 경계와 수익률 순위
 | `showMarket(MarketSnapshot)` | 코드순으로 코드·현재가·직전가·변동률·위험군. 직전가가 없으면 `-` |
 | `showAccount(AccountState)` | 현금·평가액·총자산과 코드순 보유 종목의 수량·평균단가·매입원가·현재가·평가액·평가손익 |
 | `showStatus(AccountState)` | 한 줄 요약 `[내 자산] 현금 · 평가액 · 총자산 · 보유 코드 수량, ...`(코드순, 없으면 `없음`) |
-| `showStanding(StandingSummary)` | 한 줄 `[경쟁 현황] 현재 n위 · 봇이름보다 n원 앞섬`/`뒤처짐`(격차 0이면 `봇이름과 동일`)` · 수익률 ±x.xx%`. 순위·격차는 전달값 그대로, 수익률만 `(총자산 / 초기 자금 - 1) × 100`으로 표시용 산출하며 초기 자금이 0이면 `—` |
+| `showStanding(StandingSummary)` | 한 줄 `[경쟁 현황] 현재 n위 · 봇이름보다 n원 앞섬`/`뒤처짐`(격차 0이면 `봇이름과 동일`)` · 수익률 ±x.xx%`. 순위·격차는 전달값 그대로, 수익률만 `(총자산 / 초기 자금 - 1) × 100`으로 표시용 산출하며 초기 자금이 0이면 `-` |
 | `showOrderGuide(OrderType, code, currentPrice, maxQuantity)` | `[주문 정보] 코드 현재가 · 최대 매수 가능 n주`(매수) 또는 `· 보유 n주`(매도). 수량은 호출자가 계산해 전달하며, 현재가 0 이하·음수 수량은 `IllegalArgumentException` |
 | `showTransactions(List<Transaction>)` | 전달 순서대로 매수/매도·코드·수량·체결가·수수료 |
 | `showTradeResult(TradeResult)` | 체결은 `[체결] message`, 거절은 `[거절: STATUS] message` |

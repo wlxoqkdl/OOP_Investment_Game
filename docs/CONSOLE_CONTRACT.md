@@ -114,7 +114,7 @@ public void showError(String message);
 | showMarket | 종목 표시명·현재가·직전 가격·변동률·위험군. 종목 코드순. 이전 가격 없으면 '-' 등으로 표시 |
 | showAccount | cash·marketValue·totalAssets 및 보유 종목 표시명·quantity·averagePrice·totalCost·currentPrice·marketValue·profit |
 | showStatus | 턴 시작 시 한 줄 요약: cash·marketValue·totalAssets와 보유 종목 표시명·quantity(코드순). 값은 전달된 스냅샷 그대로 |
-| showStanding | 턴 요약의 자산 요약 아래·메뉴 위 한 줄 경쟁 현황: `[경쟁 현황] 현재 n위 · Momentum보다 34,500원 뒤처짐 · 수익률 +0.82%`. 격차가 양수면 '앞섬', 음수면 '뒤처짐', 0이면 '동일'. 순위·격차는 Game이 계산한 `StandingSummary` 값 그대로이며, 수익률만 표시용으로 산출하고 초기 자금 0이면 '—' |
+| showStanding | 턴 요약의 자산 요약 아래·메뉴 위 한 줄 경쟁 현황: `[경쟁 현황] 현재 n위 · Momentum보다 34,500원 뒤처짐 · 수익률 +0.82%`. 격차가 양수면 '앞섬', 음수면 '뒤처짐', 0이면 '동일'. 순위·격차는 Game이 계산한 `StandingSummary` 값 그대로이며, 수익률만 표시용으로 산출하고 초기 자금 0이면 '-' |
 | showOrderGuide | 수량 입력 전 안내: 종목 표시명·현재가와 매수 MAX 가능 수량 또는 매도 보유 수량. 수량은 게임이 `Turn.maxQuantity()`로 계산해 전달하며 콘솔은 계산하지 않음 |
 | showTransactions | 전달된 체결 순서 그대로 매수/매도·종목 표시명·수량·가격·수수료. 실패 주문을 기록에 임의 추가하지 않음 |
 | showTradeResult | result.message()와 필요 시 status. 체결·거절 결과를 새로 판정하지 않음 |
