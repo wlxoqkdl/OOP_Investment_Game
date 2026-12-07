@@ -201,6 +201,23 @@ public class ConsoleView {
     }
 
     /**
+     * 턴 시작 시 한 줄 경쟁 현황. 순위와 봇과의 격차는 전달된 값을 그대로 표시하고,
+     * 수익률(총자산 ÷ 초기 자금 − 1)만 표시용으로 산출한다. 초기 자금이 0이면 수익률은 '—'로 표시한다.
+     */
+    public void showStanding(StandingSummary standing) {
+        Objects.requireNonNull(standing, "standing");
+        String bot = standing.leadingBotName();
+        long gap = standing.gapToLeadingBot();
+        String versus = gap > 0 ? bot + "보다 " + won(gap) + " 앞섬"
+                : gap < 0 ? bot + "보다 " + won(-gap) + " 뒤처짐"
+                : bot + "과 동일";
+        String returnRate = standing.initialCash() == 0 ? "—"
+                : changeRate(standing.totalAssets(), standing.initialCash());
+        output.println("[경쟁 현황] 현재 " + standing.rank() + "위 · " + versus + " · 수익률 " + returnRate);
+        flushOutput();
+    }
+
+    /**
      * 수량 입력 전 주문 기준 안내. 매수는 MAX로 살 수 있는 수량, 매도는 보유 수량을 표시한다.
      * 수량은 호출자(게임)가 계산해 전달하며 콘솔은 계산하지 않는다.
      */

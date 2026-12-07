@@ -176,6 +176,49 @@ class GameTest {
                 game.run(clock -> {}).orElseThrow());
     }
 
+    @Test
+    void eachTurnReportsHumanStandingWithFinalRankingRulesBeforeAnyoneActs() {
+        var config = new GameConfig(1_000, 1, 3, 0, 1L, 2L, false);
+        var events = new ArrayList<Object>();
+        var human = new HumanPlayer("human", "Human", config.initialCash(), turn -> Optional.of(
+                turn.market().turn() == 0 ? TradeDecision.buy("AAA", 5) : TradeDecision.hold()));
+        var buyer = new BotPlayer("bot-a", "Buyer", config.initialCash(), (view, account) -> switch (view.turn()) {
+            case 0 -> TradeDecision.buy("AAA", 10);
+            case 1 -> TradeDecision.sell("AAA", 10);
+            default -> TradeDecision.hold();
+        });
+        var holder = new BotPlayer("bot-z", "Holder", config.initialCash(), (view, account) -> TradeDecision.hold());
+        var game = new Game(config, doublingMarket(), new FeePolicy(config.feeBasisPoints()),
+                List.of(human, buyer, holder));
+
+        var ranking = game.run(events::add, events::add).orElseThrow();
+
+        // 1턴(가격 100): 모두 1,000원 동점. 최종 순위 규칙대로 ID순이라 사람은 3위, 선두 봇은 Buyer와 동일.
+        // 2턴(가격 200): Buyer 2,000원, 사람 500 + 5×200 = 1,500원, Holder 1,000원 → 2위, 500원 뒤처짐.
+        // 3턴(가격 400): Buyer는 2턴에 매도해 2,000원, 사람 500 + 5×400 = 2,500원 → 1위, 500원 앞섬.
+        assertEquals(List.of(
+                new GameClock(1, 3), new Game.HumanStanding(3, "Buyer", 0, 1_000, 1_000),
+                new GameClock(2, 3), new Game.HumanStanding(2, "Buyer", -500, 1_500, 1_000),
+                new GameClock(3, 3), new Game.HumanStanding(1, "Buyer", 500, 2_500, 1_000)), events);
+        // 턴 시작 현황은 관찰만 하며 최종 순위를 바꾸지 않는다.
+        assertEquals(List.of(new Game.Standing("human", "Human", 4_500),
+                new Game.Standing("bot-a", "Buyer", 2_000),
+                new Game.Standing("bot-z", "Holder", 1_000)), ranking);
+    }
+
+    @Test
+    void standingIsNotReportedWithoutBots() {
+        var config = new GameConfig(1_000, 1, 1, 0, 1L, 2L, false);
+        var human = new HumanPlayer("human", "Human", config.initialCash(),
+                turn -> Optional.of(TradeDecision.hold()));
+        var game = new Game(config, doublingMarket(), new FeePolicy(0), List.of(human));
+        var standings = new ArrayList<Game.HumanStanding>();
+
+        game.run(clock -> {}, standings::add).orElseThrow();
+
+        assertTrue(standings.isEmpty());
+    }
+
     private Market doublingMarket() {
         return new Market(List.of(new CommonStock("AAA", "Test stock", RiskLevel.NORMAL, 100)),
                 (stock, context) -> stock.currentPrice() * 2, 1L);

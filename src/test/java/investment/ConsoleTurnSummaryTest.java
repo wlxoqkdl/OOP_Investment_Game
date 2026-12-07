@@ -105,6 +105,27 @@ class ConsoleTurnSummaryTest {
         assertFalse(output.contains("[지난 턴]"), output);
     }
 
+    @Test
+    void 경쟁_현황은_자산_요약_아래_메뉴_위에_턴마다_한_번_표시하고_조회해도_같은_턴() {
+        String output = run("1\n2\n4\nDEF01\n1\n6\n");
+
+        int second = output.indexOf("[1일차 2/7턴]");
+        int third = output.indexOf("[1일차 3/7턴]");
+        String first = output.substring(0, second);
+        String secondTurn = output.substring(second, third);
+
+        // 시작 시 세 참가자 모두 1,000만 원. 최종 순위 규칙(동점 ID순)대로 human이 1위.
+        assertEquals(1, count(first, "[경쟁 현황]"));
+        assertTrue(first.contains("[경쟁 현황] 현재 1위 · Momentum과 동일 · 수익률 +0.00%"), first);
+        assertTrue(first.indexOf("[내 자산]") < first.indexOf("[경쟁 현황]")
+                && first.indexOf("[경쟁 현황]") < first.indexOf("[메뉴]"), first);
+        // 시세·자산 조회 후에도 같은 턴이며 메뉴만 다시 열린다.
+        assertEquals(3, count(first, "[메뉴]"));
+        assertEquals(1, count(secondTurn, "[경쟁 현황]"));
+        assertTrue(Pattern.compile("\\[경쟁 현황\\] 현재 [1-3]위 · (Random|Momentum)(보다 [\\d,]+원 (앞섬|뒤처짐)|과 동일) · 수익률 [+-]\\d+\\.\\d{2}%")
+                .matcher(secondTurn).find(), secondTurn);
+    }
+
     private static int count(String text, String part) {
         int n = 0;
         for (int i = text.indexOf(part); i >= 0; i = text.indexOf(part, i + part.length())) {

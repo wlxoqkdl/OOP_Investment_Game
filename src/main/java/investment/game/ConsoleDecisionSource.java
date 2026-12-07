@@ -7,6 +7,7 @@ import investment.trading.TradeResult;
 import investment.ui.ConsoleView;
 import investment.ui.MenuAction;
 import investment.ui.QuantityInput;
+import investment.ui.StandingSummary;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -18,6 +19,8 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
     private int summarizedTurn = -1;
     /** 화면을 지운 뒤에도 보이도록 다음 턴 요약에서 한 번 다시 보여 줄 직전 체결 메시지. */
     private String lastFill;
+    /** Game이 이번 턴 시작에 전달한 경쟁 현황. 턴 요약에서 한 번 표시하고 비운다. */
+    private StandingSummary standing;
 
     public ConsoleDecisionSource(ConsoleView view) {
         this.view = Objects.requireNonNull(view, "view");
@@ -33,6 +36,10 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
             }
             view.showMarket(turn.market());
             view.showStatus(turn.account());
+            if (standing != null) {
+                view.showStanding(standing);
+                standing = null;
+            }
         }
         while (true) {
             var selection = view.readMenu();
@@ -74,6 +81,16 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
                 }
             }
         }
+    }
+
+    /**
+     * Game이 턴 시작마다 계산한 경쟁 현황을 받아 둔다. 이번 턴의 첫 결정에서 자산 요약 아래·메뉴 위에 표시한다.
+     * {@link Game#run(java.util.function.Consumer, java.util.function.Consumer)}의 showStanding으로 연결한다.
+     */
+    public void updateStanding(Game.HumanStanding standing) {
+        Objects.requireNonNull(standing, "standing");
+        this.standing = new StandingSummary(standing.rank(), standing.leadingBotName(),
+                standing.gapToLeadingBot(), standing.totalAssets(), standing.initialCash());
     }
 
     @Override

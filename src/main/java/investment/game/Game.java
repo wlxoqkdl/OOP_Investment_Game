@@ -50,7 +50,17 @@ public final class Game {
 
     /** 완료 시 최종 순위를 반환한다. 사람 입력이 끝나면 진행 중인 턴을 중단한다. */
     public Optional<List<Standing>> run(Consumer<GameClock> showTurn) {
+        return run(showTurn, standing -> { });
+    }
+
+    /**
+     * {@link #run(Consumer)}과 같고, 매 턴 showTurn 직후·참가자 행동 전에 사람 참가자의 경쟁 현황을
+     * showStanding에 전달한다. 모든 참가자를 그 턴의 같은 시세로 평가하고 최종 순위와 같은 규칙으로 정렬한다.
+     * 사람 참가자나 봇이 없는 구성에서는 showStanding을 호출하지 않는다.
+     */
+    public Optional<List<Standing>> run(Consumer<GameClock> showTurn, Consumer<HumanStanding> showStanding) {
         Objects.requireNonNull(showTurn, "showTurn");
+        Objects.requireNonNull(showStanding, "showStanding");
         if (started) {
             throw new IllegalStateException("이미 시작한 게임입니다");
         }
@@ -60,6 +70,7 @@ public final class Game {
         int totalTurns = config.totalTurns();
         while (marketView.turn() < totalTurns) {
             showTurn.accept(new GameClock(marketView.turn() + 1, config.turnsPerDay()));
+            humanStanding(rankings(marketView.asPriceSource())).ifPresent(showStanding);
             if (!playTurn(marketView)) {
                 return Optional.empty();
             }
@@ -92,5 +103,39 @@ public final class Game {
                 .toList();
     }
 
+    /** 최종 순위와 같은 정렬 결과에서 사람 참가자의 순위와 총자산이 가장 높은 봇과의 격차를 구한다. */
+    private Optional<HumanStanding> humanStanding(List<Standing> standings) {
+        Player human = null;
+        for (Player player : players) {
+            if (player instanceof HumanPlayer) {
+                human = player;
+                break;
+            }
+        }
+        if (human == null) {
+            return Optional.empty();
+        }
+        String humanId = human.id();
+        var botIds = players.stream().filter(p -> p instanceof BotPlayer).map(Player::id).toList();
+        Standing self = standings.stream().filter(s -> s.playerId().equals(humanId)).findFirst().orElseThrow();
+        // standings는 총자산 내림차순·동점 ID순이므로 처음 만나는 봇이 가장 앞선 봇이다.
+        var leadingBot = standings.stream().filter(s -> botIds.contains(s.playerId())).findFirst();
+        if (leadingBot.isEmpty()) {
+            return Optional.empty();
+        }
+        // 동점 처리는 최종 순위 규칙(총자산 내림차순·동점 ID 오름차순)의 위치를 그대로 따른다.
+        int rank = standings.indexOf(self) + 1;
+        Standing bot = leadingBot.orElseThrow();
+        return Optional.of(new HumanStanding(rank, bot.playerName(),
+                self.totalAssets() - bot.totalAssets(), self.totalAssets(), config.initialCash()));
+    }
+
     public record Standing(String playerId, String playerName, long totalAssets) {}
+
+    /**
+     * 턴 시작 시점 사람 참가자의 경쟁 현황(읽기 전용 값). rank는 최종 순위 규칙으로 정렬한 위치(1부터)이고,
+     * gapToLeadingBot은 사람 총자산 − 총자산이 가장 높은 봇의 총자산이다. 총자산은 현금 + 보유 주식 평가액이다.
+     */
+    public record HumanStanding(int rank, String leadingBotName, long gapToLeadingBot,
+                                long totalAssets, long initialCash) {}
 }

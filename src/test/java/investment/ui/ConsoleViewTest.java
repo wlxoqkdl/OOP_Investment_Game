@@ -442,6 +442,19 @@ class ConsoleViewTest {
         }
 
         @Test
+        void 경쟁_현황은_뒤처짐_앞섬_동일을_한_줄로_표시하고_수익률만_산출() {
+            view("").showStanding(new StandingSummary(2, "Momentum", -34_500, 10_082_000, 10_000_000));
+            view("").showStanding(new StandingSummary(1, "Random", 12_345, 9_950_000, 10_000_000));
+            view("").showStanding(new StandingSummary(1, "Momentum", 0, 5, 0));
+
+            assertEquals(List.of(
+                    "[경쟁 현황] 현재 2위 · Momentum보다 34,500원 뒤처짐 · 수익률 +0.82%",
+                    "[경쟁 현황] 현재 1위 · Random보다 12,345원 앞섬 · 수익률 -0.50%",
+                    "[경쟁 현황] 현재 1위 · Momentum과 동일 · 수익률 —"),
+                    out.toString().lines().toList());
+        }
+
+        @Test
         void 주문_정보는_매수_최대_수량과_매도_보유_수량을_표시() {
             ConsoleView view = view("");
             view.showOrderGuide(OrderType.BUY, "DEF01", 10_000, 999);
