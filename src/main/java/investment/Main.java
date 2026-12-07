@@ -77,7 +77,7 @@ public final class Main {
             if (demo) {
                 view.showMessage(demoNotice);
             }
-        }, decisions::updateStanding);
+        }, decisions::updateStanding, decisions::updateBotTrades);
         if (standings.isEmpty()) {
             view.showMessage("입력이 종료되었습니다.");
             return;

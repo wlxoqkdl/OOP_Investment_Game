@@ -126,6 +126,39 @@ class ConsoleTurnSummaryTest {
                 .matcher(secondTurn).find(), secondTurn);
     }
 
+    @Test
+    void 직전_턴_봇_체결을_지난_턴_다음에_턴마다_한_번_표시하고_없으면_생략() {
+        // 3턴에서 시세·자산 조회와 잘못된 메뉴 입력 후 관망한다. 봇 행동은 사람 입력과 무관하게 시드로 정해진다.
+        String output = run("6\n6\n1\n2\n9\n6\n6\n6\n");
+
+        String turn1 = between(output, "[1일차 1/7턴]", "[1일차 2/7턴]");
+        String turn2 = between(output, "[1일차 2/7턴]", "[1일차 3/7턴]");
+        String turn3 = between(output, "[1일차 3/7턴]", "[1일차 4/7턴]");
+        String turn5 = between(output, "[1일차 5/7턴]", "[1일차 6/7턴]");
+
+        assertFalse(turn1.contains("[지난 턴 상대 거래]"), turn1); // 첫 턴
+        assertFalse(turn2.contains("[지난 턴 상대 거래]"), turn2); // 1턴에 봇 체결 없음
+        assertEquals(1, count(turn3, "[지난 턴 상대 거래]")); // 조회·재입력에도 한 번
+        assertTrue(turn3.contains("[지난 턴 상대 거래] Random GRO01 19주 매수 · Momentum GRO01 39주 매수"), turn3);
+        assertTrue(turn3.indexOf("[지난 턴 상대 거래]") < turn3.indexOf("[시세]"), turn3);
+        assertTrue(turn5.lines().anyMatch("[지난 턴 상대 거래] Random GRO01 5주 매도"::equals), turn5); // 봇 한 명만 체결
+    }
+
+    @Test
+    void 사람_체결이_있으면_지난_턴_요약_다음에_상대_거래를_표시() {
+        String output = run("6\n4\nDEF01\n1\n6\n");
+        String turn3 = between(output, "[1일차 3/7턴]", "▶");
+
+        assertTrue(turn3.indexOf("[지난 턴] DEF01 1주 매수 완료") >= 0
+                && turn3.indexOf("[지난 턴] DEF01 1주 매수 완료") < turn3.indexOf("[지난 턴 상대 거래]"), turn3);
+    }
+
+    private static String between(String text, String start, String end) {
+        int from = text.indexOf(start);
+        int to = text.indexOf(end, from + start.length());
+        return text.substring(from, to < 0 ? text.length() : to);
+    }
+
     private static int count(String text, String part) {
         int n = 0;
         for (int i = text.indexOf(part); i >= 0; i = text.indexOf(part, i + part.length())) {

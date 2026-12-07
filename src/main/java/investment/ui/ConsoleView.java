@@ -201,6 +201,26 @@ public class ConsoleView {
     }
 
     /**
+     * 직전 턴 상대 체결을 한 줄로 표시한다. 전달 순서 그대로 '이름 코드 수량 매수/매도'를 ' · '로 잇는다.
+     * 목록이 비어 있으면(첫 턴·체결 없음) 아무것도 출력하지 않는다.
+     */
+    public void showOpponentTrades(List<OpponentTrade> trades) {
+        Objects.requireNonNull(trades, "trades");
+        List<OpponentTrade> copy = List.copyOf(trades); // null 원소를 출력 전에 거절한다
+        if (copy.isEmpty()) {
+            return;
+        }
+        StringBuilder line = new StringBuilder("[지난 턴 상대 거래]");
+        for (int i = 0; i < copy.size(); i++) {
+            Transaction t = copy.get(i).transaction();
+            line.append(i == 0 ? " " : " · ").append(copy.get(i).playerName()).append(' ').append(t.code())
+                    .append(' ').append(shares(t.quantity())).append(' ').append(typeLabel(t.type()));
+        }
+        output.println(line);
+        flushOutput();
+    }
+
+    /**
      * 턴 시작 시 한 줄 경쟁 현황. 순위와 봇과의 격차는 전달된 값을 그대로 표시하고,
      * 수익률(총자산 ÷ 초기 자금 − 1)만 표시용으로 산출한다. 초기 자금이 0이면 수익률은 '-'로 표시한다.
      * '—'(U+2014)는 Windows 한글 콘솔 코드 페이지(CP949)에 없어 '?'로 깨지므로 시세 표의 빈 값과 같은 '-'를 쓴다.

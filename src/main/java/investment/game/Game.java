@@ -11,7 +11,9 @@ import investment.strategy.RandomStrategy;
 import investment.trading.FeePolicy;
 import investment.trading.PriceSource;
 import investment.trading.TradeService;
+import investment.trading.Transaction;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -59,8 +61,18 @@ public final class Game {
      * 사람 참가자나 봇이 없는 구성에서는 showStanding을 호출하지 않는다.
      */
     public Optional<List<Standing>> run(Consumer<GameClock> showTurn, Consumer<HumanStanding> showStanding) {
+        return run(showTurn, showStanding, botTrades -> { });
+    }
+
+    /**
+     * {@link #run(Consumer, Consumer)}과 같고, 매 턴 경쟁 현황 다음에 직전 턴 봇들의 체결 내역을 showBotTrades에 전달한다.
+     * 체결된 봇 주문만 참가자 순서대로 담고 관망·거절은 담지 않는다. 첫 턴이나 직전 턴에 봇 체결이 없으면 빈 목록이다.
+     */
+    public Optional<List<Standing>> run(Consumer<GameClock> showTurn, Consumer<HumanStanding> showStanding,
+                                        Consumer<List<BotTrade>> showBotTrades) {
         Objects.requireNonNull(showTurn, "showTurn");
         Objects.requireNonNull(showStanding, "showStanding");
+        Objects.requireNonNull(showBotTrades, "showBotTrades");
         if (started) {
             throw new IllegalStateException("이미 시작한 게임입니다");
         }
@@ -68,18 +80,23 @@ public final class Game {
 
         var marketView = market.snapshot();
         int totalTurns = config.totalTurns();
+        List<BotTrade> previousBotTrades = List.of();
         while (marketView.turn() < totalTurns) {
             showTurn.accept(new GameClock(marketView.turn() + 1, config.turnsPerDay()));
             humanStanding(rankings(marketView.asPriceSource())).ifPresent(showStanding);
-            if (!playTurn(marketView)) {
+            showBotTrades.accept(previousBotTrades);
+            var botTrades = new ArrayList<BotTrade>();
+            if (!playTurn(marketView, botTrades)) {
                 return Optional.empty();
             }
+            previousBotTrades = List.copyOf(botTrades);
             marketView = market.advancePrices();
         }
         return Optional.of(rankings(marketView.asPriceSource()));
     }
 
-    private boolean playTurn(MarketSnapshot marketView) {
+    /** 한 턴을 진행하고, 이번 턴에 체결된 봇 주문을 botTrades에 참가자 순서대로 담는다. */
+    private boolean playTurn(MarketSnapshot marketView, List<BotTrade> botTrades) {
         var trades = new TradeService(marketView.asPriceSource(), fees);
         for (Player player : players) {
             while (true) {
@@ -88,7 +105,15 @@ public final class Game {
                     return false;
                 }
                 var order = decision.orElseThrow().toOrder();
-                if (order.isEmpty() || player.handleTradeResult(player.execute(trades, order.orElseThrow()))) {
+                if (order.isEmpty()) {
+                    break;
+                }
+                var result = player.execute(trades, order.orElseThrow());
+                if (player instanceof BotPlayer) {
+                    // 거절이면 filledTransaction()이 비어 있어 기록하지 않는다.
+                    result.filledTransaction().ifPresent(fill -> botTrades.add(new BotTrade(player.name(), fill)));
+                }
+                if (player.handleTradeResult(result)) {
                     break;
                 }
             }
@@ -131,6 +156,14 @@ public final class Game {
     }
 
     public record Standing(String playerId, String playerName, long totalAssets) {}
+
+    /** 한 턴에 체결된 봇 주문(읽기 전용 값). transaction은 TradeResult.filledTransaction()의 체결 기록이다. */
+    public record BotTrade(String botName, Transaction transaction) {
+        public BotTrade {
+            Objects.requireNonNull(botName, "botName");
+            Objects.requireNonNull(transaction, "transaction");
+        }
+    }
 
     /**
      * 턴 시작 시점 사람 참가자의 경쟁 현황(읽기 전용 값). rank는 최종 순위 규칙으로 정렬한 위치(1부터)이고,

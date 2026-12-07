@@ -81,6 +81,7 @@ public void showMarket(investment.market.MarketSnapshot market);
 public void showAccount(investment.trading.AccountState account);
 public void showStatus(investment.trading.AccountState account);
 public void showStanding(StandingSummary standing);
+public void showOpponentTrades(java.util.List<OpponentTrade> trades);
 public void showOrderGuide(investment.trading.OrderType type, String code, long currentPrice, long maxQuantity);
 public void showTransactions(java.util.List<investment.trading.Transaction> transactions);
 public void showTradeResult(investment.trading.TradeResult result);
@@ -114,6 +115,7 @@ public void showError(String message);
 | showMarket | 종목 표시명·현재가·직전 가격·변동률·위험군. 종목 코드순. 이전 가격 없으면 '-' 등으로 표시 |
 | showAccount | cash·marketValue·totalAssets 및 보유 종목 표시명·quantity·averagePrice·totalCost·currentPrice·marketValue·profit |
 | showStatus | 턴 시작 시 한 줄 요약: cash·marketValue·totalAssets와 보유 종목 표시명·quantity(코드순). 값은 전달된 스냅샷 그대로 |
+| showOpponentTrades | 턴 요약의 `[지난 턴]` 다음 한 줄: `[지난 턴 상대 거래] Random DEF01 5주 매도 · Momentum GRO01 12주 매수`. Game이 직전 턴에 체결된 봇 주문만 참가자 순서대로 전달하며, 빈 목록(첫 턴·체결 없음)이면 출력하지 않음 |
 | showStanding | 턴 요약의 자산 요약 아래·메뉴 위 한 줄 경쟁 현황: `[경쟁 현황] 현재 n위 · Momentum보다 34,500원 뒤처짐 · 수익률 +0.82%`. 격차가 양수면 '앞섬', 음수면 '뒤처짐', 0이면 '동일'. 순위·격차는 Game이 계산한 `StandingSummary` 값 그대로이며, 수익률만 표시용으로 산출하고 초기 자금 0이면 '-' |
 | showOrderGuide | 수량 입력 전 안내: 종목 표시명·현재가와 매수 MAX 가능 수량 또는 매도 보유 수량. 수량은 게임이 `Turn.maxQuantity()`로 계산해 전달하며 콘솔은 계산하지 않음 |
 | showTransactions | 전달된 체결 순서 그대로 매수/매도·종목 표시명·수량·가격·수수료. 실패 주문을 기록에 임의 추가하지 않음 |
@@ -131,7 +133,7 @@ public void showError(String message);
 
 ## 6. 연결 흐름 — 진태님 책임
 
-1. Main이 ConsoleView와 ConsoleDecisionSource를 조립해 Game.standard()를 호출한다. Game은 턴 시작마다 GameClock을 전달하고 Main은 view.showTurn()으로 표시한다. 이어서 Game이 그 턴 시세로 최종 순위 규칙대로 계산한 사람 참가자의 경쟁 현황(Game.HumanStanding)을 ConsoleDecisionSource.updateStanding()에 전달하고, ConsoleDecisionSource가 StandingSummary로 변환해 턴 요약에서 view.showStanding()으로 한 번 표시한다.
+1. Main이 ConsoleView와 ConsoleDecisionSource를 조립해 Game.standard()를 호출한다. Game은 턴 시작마다 GameClock을 전달하고 Main은 view.showTurn()으로 표시한다. 이어서 Game이 그 턴 시세로 최종 순위 규칙대로 계산한 사람 참가자의 경쟁 현황(Game.HumanStanding)을 ConsoleDecisionSource.updateStanding()에 전달하고, ConsoleDecisionSource가 StandingSummary로 변환해 턴 요약에서 view.showStanding()으로 한 번 표시한다. 직전 턴 봇 체결(Game.BotTrade 목록)은 ConsoleDecisionSource.updateBotTrades()에 전달되고, OpponentTrade로 변환해 [지난 턴] 다음에 view.showOpponentTrades()로 한 번 표시한다.
 2. HumanPlayer가 턴 시세·계좌·거래 기록을 ConsoleDecisionSource에 전달한다. QUOTES/ACCOUNT/HISTORY는 데이터를 표시하고 같은 턴에서 메뉴를 다시 선택한다.
 3. BUY/SELL이면 ConsoleDecisionSource가 view.readSymbol()과 view.readQuantity()를 호출한다. 메뉴·종목·수량 중간 EOF는 주문 없이 종료한다.
 4. EXACT면 입력 수량을 사용하고, 미등록 종목은 TradeService.execute()가 UNKNOWN_SYMBOL로 거절한다. MAX면 HumanPlayer.Turn.maxQuantity()가 턴 스냅샷에서 등록 여부를 먼저 확인한다. 매수 MAX는 주입 FeePolicy 기반 TradeService.maxBuyQuantity()를, 매도 MAX는 현재 보유량을 사용한다. 종목이 미등록이거나 결과가 0이면 안내 후 다시 메뉴를 표시한다.

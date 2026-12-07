@@ -6,9 +6,11 @@ import investment.trading.OrderType;
 import investment.trading.TradeResult;
 import investment.ui.ConsoleView;
 import investment.ui.MenuAction;
+import investment.ui.OpponentTrade;
 import investment.ui.QuantityInput;
 import investment.ui.StandingSummary;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -21,6 +23,8 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
     private String lastFill;
     /** Game이 이번 턴 시작에 전달한 경쟁 현황. 턴 요약에서 한 번 표시하고 비운다. */
     private StandingSummary standing;
+    /** Game이 이번 턴 시작에 전달한 직전 턴 봇 체결. 턴 요약에서 한 번 표시하고 비운다. */
+    private List<OpponentTrade> opponentTrades = List.of();
 
     public ConsoleDecisionSource(ConsoleView view) {
         this.view = Objects.requireNonNull(view, "view");
@@ -34,6 +38,8 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
                 view.showMessage("[지난 턴] " + lastFill);
                 lastFill = null;
             }
+            view.showOpponentTrades(opponentTrades);
+            opponentTrades = List.of();
             view.showMarket(turn.market());
             view.showStatus(turn.account());
             if (standing != null) {
@@ -91,6 +97,18 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
         Objects.requireNonNull(standing, "standing");
         this.standing = new StandingSummary(standing.rank(), standing.leadingBotName(),
                 standing.gapToLeadingBot(), standing.totalAssets(), standing.initialCash());
+    }
+
+    /**
+     * Game이 턴 시작마다 전달한 직전 턴 봇 체결을 받아 둔다. 이번 턴의 첫 결정에서 [지난 턴] 다음에 한 번 표시한다.
+     * {@link Game#run(java.util.function.Consumer, java.util.function.Consumer, java.util.function.Consumer)}의
+     * showBotTrades로 연결한다.
+     */
+    public void updateBotTrades(List<Game.BotTrade> trades) {
+        Objects.requireNonNull(trades, "trades");
+        this.opponentTrades = trades.stream()
+                .map(trade -> new OpponentTrade(trade.botName(), trade.transaction()))
+                .toList();
     }
 
     @Override
