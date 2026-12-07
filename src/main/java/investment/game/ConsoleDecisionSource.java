@@ -1,6 +1,7 @@
 package investment.game;
 
 import investment.player.HumanPlayer;
+import investment.player.Player.Turn;
 import investment.strategy.TradeDecision;
 import investment.trading.OrderType;
 import investment.trading.TradeResult;
@@ -31,7 +32,7 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
     }
 
     @Override
-    public Optional<TradeDecision> decide(HumanPlayer.Turn turn) {
+    public Optional<TradeDecision> decide(Turn turn) {
         if (turn.market().turn() != summarizedTurn) {
             summarizedTurn = turn.market().turn();
             if (lastFill != null) {
@@ -120,7 +121,7 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
     }
 
     /** 등록 종목이면 현재가와 MAX 기준 수량을 안내한다. 미등록 종목은 안내 없이 기존 판정 규칙을 따른다. */
-    private void showOrderGuide(HumanPlayer.Turn turn, OrderType type, String code) {
+    private void showOrderGuide(Turn turn, OrderType type, String code) {
         var quote = turn.market().quotes().get(code);
         var limit = turn.maxQuantity(type, code);
         if (quote != null && limit.isPresent()) {
@@ -128,7 +129,7 @@ public final class ConsoleDecisionSource implements HumanPlayer.DecisionSource {
         }
     }
 
-    private long maxQuantity(HumanPlayer.Turn turn, OrderType type, String code) {
+    private long maxQuantity(Turn turn, OrderType type, String code) {
         var quantity = turn.maxQuantity(type, code);
         if (quantity.isEmpty()) {
             view.showError("등록되지 않은 종목: " + code);

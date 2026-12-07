@@ -2,10 +2,11 @@ package investment.trading;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * 플레이어 한 명의 계좌. 현금, 보유 종목, 거래 내역을 함께 갖는다.
- * 밖에서는 조회만 가능하고, 체결 반영(settle)은 같은 패키지의 TradeService만 할 수 있다.
+ * 체결 반영(settle)은 거래 패키지에서 호출할 수 있다. 실제 주문 처리에서는 TradeService가 호출한다.
  */
 public class Account {
 
@@ -37,6 +38,14 @@ public class Account {
     /** 현재 시세로 만든 읽기 전용 계좌 스냅샷. Player와 TradingStrategy는 이것을 본다. */
     public AccountState snapshot(PriceSource prices) {
         return AccountState.of(cash, portfolio.holdings(), prices);
+    }
+
+    /** 계좌 상태를 복사하고, 요청받았을 때에만 전달된 시세로 복사본을 평가한다. */
+    public Supplier<AccountState> deferredSnapshot(PriceSource prices) {
+        Objects.requireNonNull(prices, "prices");
+        long savedCash = cash;
+        var savedHoldings = portfolio.holdings().stream().map(Holding::new).toList();
+        return () -> AccountState.of(savedCash, savedHoldings, prices);
     }
 
     /**
